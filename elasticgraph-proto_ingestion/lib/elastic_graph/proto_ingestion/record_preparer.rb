@@ -9,6 +9,7 @@
 require "elastic_graph/proto_ingestion"
 require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
+require "elastic_graph/support/thread_safe_cache"
 require "google/protobuf"
 require "json"
 
@@ -22,22 +23,21 @@ module ElasticGraph
       def initialize(schema_artifacts)
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
         @scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
-        @types = {}
-        @enums = {}
-        @mutex = ::Mutex.new
+        @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
+        @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol | ::Integer, ::String?]]
       end
 
       # Implements the indexer's record-preparer interface without an intermediate public record hash.
       # Does not mutate the native message or its nested values.
       def prepare_for_index(_type_name, message, mapping_properties)
-        type = @mutex.synchronize { @types[message.class] ||= build_type(message.class.descriptor) }
+        type = resolve_type(message.class.descriptor)
         type.prepare(message, mapping_properties)
       end
 
       private
 
       # Resolved once per protobuf message class (together with all nested message types) so
-      # preparation acquires `@mutex` once per root record and never re-inspects descriptors.
+      # preparation acquires the `@types` lock once per root record and never re-inspects descriptors.
       # @private
       Type = ::Data.define(:name, :fields) do
         # @implements Type
@@ -101,7 +101,7 @@ module ElasticGraph
       private_constant :Type, :AbstractType, :Field
 
       def resolve_type(descriptor)
-        @types[descriptor.msgclass] ||= build_type(descriptor)
+        @types.fetch_or_store(descriptor.msgclass) { build_type(descriptor) }
       end
 
       def build_type(descriptor)
@@ -162,7 +162,7 @@ module ElasticGraph
       end
 
       def build_enum(descriptor)
-        @enums[descriptor] ||= begin
+        @enums.fetch_or_store(descriptor) do
           name = type_name_for(descriptor)
           overrides = @metadata.types_by_name[name]&.non_standard_enum_values_by_name || {}
           entries = descriptor.to_h

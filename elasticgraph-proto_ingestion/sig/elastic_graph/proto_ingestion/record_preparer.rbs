@@ -5,9 +5,8 @@ module ElasticGraph
 
       @metadata: RuntimeMetadata::Schema
       @scalar_types_by_name: ::Hash[::String, SchemaArtifacts::RuntimeMetadata::ScalarType]
-      @types: ::Hash[::Class, typePlan]
-      @enums: ::Hash[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol | ::Integer, ::String?]]
-      @mutex: ::Mutex
+      @types: Support::ThreadSafeCache[::Class, typePlan]
+      @enums: Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol | ::Integer, ::String?]]
 
       def initialize: (schemaArtifacts) -> void
       def prepare_for_index: (::String, untyped, ::Hash[::String, untyped]?) -> ::Hash[::String, untyped]?
