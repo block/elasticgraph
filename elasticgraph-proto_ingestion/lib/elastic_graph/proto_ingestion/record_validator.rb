@@ -11,6 +11,7 @@ require "elastic_graph/constants"
 require "elastic_graph/proto_ingestion"
 require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
+require "elastic_graph/support/thread_safe_cache"
 require "elastic_graph/support/valid_time_zones"
 require "json"
 
@@ -69,20 +70,19 @@ module ElasticGraph
 
       def initialize(metadata)
         @metadata = metadata
-        @types = {}
-        @mutex = ::Mutex.new
+        @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
       end
 
       # Wire-critical numeric ranges and unknown enum values are never sampled out.
       def error_for(message, path = "record", wire_contract_only: false)
-        type = @mutex.synchronize { @types[message.class] ||= build_type(message.class.descriptor) }
+        type = resolve_type(message.class.descriptor)
         type.error_for(message, path, wire_contract_only)
       end
 
       private
 
       # Resolved once per protobuf message class (together with all nested message types) so
-      # validation acquires `@mutex` once per root record and never re-inspects descriptors.
+      # validation acquires the `@types` lock once per root record and never re-inspects descriptors.
       # @private
       Type = ::Data.define(:fields) do
         # @implements Type
@@ -147,7 +147,7 @@ module ElasticGraph
       private_constant :Type, :AbstractType, :Field
 
       def resolve_type(descriptor)
-        @types[descriptor.msgclass] ||= build_type(descriptor)
+        @types.fetch_or_store(descriptor.msgclass) { build_type(descriptor) }
       end
 
       def build_type(descriptor)

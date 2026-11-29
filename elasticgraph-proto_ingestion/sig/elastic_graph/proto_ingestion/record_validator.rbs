@@ -16,8 +16,7 @@ module ElasticGraph
       def self.valid_json?: (::String) -> bool
 
       @metadata: RuntimeMetadata::Schema
-      @types: ::Hash[::Class, typePlan]
-      @mutex: ::Mutex
+      @types: Support::ThreadSafeCache[::Class, typePlan]
 
       def initialize: (RuntimeMetadata::Schema) -> void
       def error_for: (untyped, ?::String, ?wire_contract_only: bool) -> ::String?
