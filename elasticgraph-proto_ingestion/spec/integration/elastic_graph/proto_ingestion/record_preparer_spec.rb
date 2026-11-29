@@ -52,6 +52,46 @@ module ElasticGraph
         expect(prepare(native)).to eq(empty_lists.merge("grid" => [[[0, 2], []], []]))
       end
 
+      # Each of these depends on a descriptor convention of the schema generator that the shared schema does not exercise:
+      # list wrappers around objects and abstract types, presence methods for camelCase names, and a concrete type
+      # field that has the name of the `oneof` that marks an abstract type.
+      it "prepares nested lists of objects and abstract types, lists of message scalars, camelCase fields, and a field named `value`" do
+        artifacts = define_proto_schema_results do |schema|
+          schema.proto_schema_artifacts package_name: "preparation"
+          schema.object_type("Box") { |type| type.field "width", "Int" }
+          schema.object_type("Ball") { |type| type.field "radius", "Float" }
+          schema.union_type("Shape") { |type| type.subtypes "Box", "Ball" }
+          schema.object_type("Reading") { |type| type.field "value", "Int" }
+
+          schema.object_type "Event" do |type|
+            type.field "id", "ID!"
+            type.field "createdAt", "DateTime"
+            type.field "times", "[DateTime!]"
+            type.field("readingGrid", "[[Reading!]!]") { |field| field.mapping type: "object" }
+            type.field("shapeGrid", "[[Shape!]!]") { |field| field.mapping type: "object" }
+            type.index "events"
+          end
+        end
+        native = native_record(
+          {
+            "createdAt" => "2024-02-29T12:34:56.123456789Z",
+            "times" => ["2024-02-29T12:34:56Z"],
+            "readingGrid" => [[{"value" => 3}], []],
+            "shapeGrid" => [[{"__typename" => "Ball", "radius" => 1.5}]]
+          },
+          type: "Event",
+          via: SpecSupport::ProtoPublisher.new(artifacts)
+        )
+        mapping = {"shapeGrid" => {"properties" => {"__typename" => {"type" => "keyword"}}}}
+
+        expect(prepare(native, type: "Event", mapping: mapping, via: described_class.new(artifacts))).to eq(
+          "createdAt" => "2024-02-29T12:34:56.123Z",
+          "times" => ["2024-02-29T12:34:56.000Z"],
+          "readingGrid" => [[{"value" => 3}], []],
+          "shapeGrid" => [[{"__typename" => "Ball", "radius" => 1.5}]]
+        )
+      end
+
       it "prepares an abstract-typed field from the fields of its concrete subtype" do
         native = native_record({"shape" => {"__typename" => "Box", "width" => 0}})
 
@@ -101,25 +141,72 @@ module ElasticGraph
         expect(prepare(native)).to eq(empty_lists.merge("state" => "onHold", "states" => ["ACTIVE", "onHold"], "kind" => "SPECIAL"))
       end
 
+      # Published records never set the zero value (`nil` is left unset), so this example sets it directly.
       it "prepares the zero (unspecified) enum value as `nil`" do
         native = native_record do |record|
-          record.state = 0
-          record.states.push(0)
+          record.state = :STATE_UNSPECIFIED
+          record.states.push(:STATE_UNSPECIFIED)
         end
 
         expect(prepare(native)).to eq(empty_lists.merge("state" => nil, "states" => [nil]))
       end
 
-      it "formats `DateTime` values with millisecond precision" do
-        native = native_record({"at" => "2024-02-29T12:34:56.123456789Z"})
+      # Truncates (not rounds) sub-millisecond digits, including before 1970, where protobuf stores negative `seconds`.
+      [
+        ["2024-02-29T12:34:56.123456789Z", "2024-02-29T12:34:56.123Z"],
+        ["2024-02-29T12:34:56.999999999Z", "2024-02-29T12:34:56.999Z"],
+        ["1969-12-31T23:59:59.999999999Z", "1969-12-31T23:59:59.999Z"]
+      ].each do |published, indexed|
+        it "formats the `DateTime` value #{published} with millisecond precision as #{indexed}" do
+          native = native_record({"at" => published})
 
-        expect(prepare(native)).to eq(empty_lists.merge("at" => "2024-02-29T12:34:56.123Z"))
+          expect(prepare(native)).to eq(empty_lists.merge("at" => indexed))
+        end
+      end
+
+      it "prepares a `google.protobuf.Timestamp` scalar that lacks `DateTime` indexing preparation from its JSON form" do
+        artifacts = define_proto_schema_results do |schema|
+          schema.proto_schema_artifacts package_name: "preparation"
+          schema.scalar_type("Instant") do |type|
+            type.mapping type: "keyword"
+            type.protobuf type: "google.protobuf.Timestamp", import: "google/protobuf/timestamp.proto"
+          end
+
+          schema.object_type "Event" do |type|
+            type.field "id", "ID!"
+            type.field "at", "Instant"
+            type.index "events"
+          end
+        end
+        native = native_record({"at" => "2024-02-29T12:34:56.123456789Z"}, type: "Event", via: SpecSupport::ProtoPublisher.new(artifacts))
+
+        expect(prepare(native, type: "Event", via: described_class.new(artifacts))).to eq("at" => "2024-02-29T12:34:56.123456789Z")
       end
 
       it "prepares other external message scalars using their scalar's indexing preparation" do
         native = native_record({"duration" => "30.5s"})
 
         expect(prepare(native)).to eq(empty_lists.merge("duration" => "30.500s"))
+      end
+
+      it "prepares a scalar backed by an imported message, outside both `google.protobuf` and the schema's package, as its JSON form with zero values kept" do
+        artifacts = define_proto_schema_results do |schema|
+          schema.proto_schema_artifacts package_name: "preparation"
+          schema.scalar_type("Coordinates") do |type|
+            type.mapping type: "geo_point"
+            type.protobuf type: "geo.Coordinates", import: "geo/coordinates.proto"
+          end
+
+          schema.object_type "Place" do |type|
+            type.field "id", "ID!"
+            type.field "location", "Coordinates"
+            type.index "places"
+          end
+        end
+        publisher = SpecSupport::ProtoPublisher.new(artifacts, proto_paths: [::File.expand_path("../../../fixtures/proto", __dir__)])
+        native = native_record({"location" => {"lat" => 0.0, "lon" => 5.5}}, type: "Place", via: publisher)
+
+        expect(prepare(native, type: "Place", via: described_class.new(artifacts))).to eq("location" => {"lat" => 0.0, "lon" => 5.5})
       end
 
       it "prepares `DateTime` values overridden to `string` using `DateTime` indexing preparation" do

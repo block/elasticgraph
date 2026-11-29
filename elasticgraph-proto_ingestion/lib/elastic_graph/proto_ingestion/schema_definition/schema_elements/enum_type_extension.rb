@@ -88,7 +88,7 @@ module ElasticGraph
           #
           # @return [String]
           def proto_enum_value_prefix
-            @proto_enum_value_prefix ||= Support::Casing.to_upper_snake(name)
+            @proto_enum_value_prefix ||= ProtoConversions.enum_value_prefix(name)
           end
 
           # Returns names that removing the protobuf enum value prefix cannot recover.

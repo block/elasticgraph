@@ -1,6 +1,9 @@
 module ElasticGraph
   module ProtoIngestion
     module ProtoConversions
+      ABSTRACT_TYPE_ONEOF_NAME: "value"
+      LIST_WRAPPER_VALUES_FIELD_NAME: "values"
+      def self.enum_value_prefix: (::String enum_type_name) -> ::String
       def self.enum_value_to_eg_name: (::String proto_name, ::String enum_value_prefix) -> ::String
     end
   end
