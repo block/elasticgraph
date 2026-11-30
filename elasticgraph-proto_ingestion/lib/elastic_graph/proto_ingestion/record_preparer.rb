@@ -88,7 +88,7 @@ module ElasticGraph
         def prepare_value(value, nested_mapping, depth)
           if depth > 0
             return value.map do |item|
-              prepare_value((depth > 1) ? item.values : item, nested_mapping, depth - 1)
+              prepare_value((depth > 1) ? item[ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME] : item, nested_mapping, depth - 1)
             end
           end
 
