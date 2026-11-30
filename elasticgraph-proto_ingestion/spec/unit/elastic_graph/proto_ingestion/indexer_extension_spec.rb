@@ -36,8 +36,8 @@ module ElasticGraph
       end
 
       it "preserves adapters for other formats contributed by a configured extension" do
-        custom_adapter = Object.new
-        extension = Module.new do
+        custom_adapter = ::Object.new
+        extension = ::Module.new do
           define_method(:ingestion_adapters_by_format) do
             super().merge("custom" => custom_adapter)
           end

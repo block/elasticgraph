@@ -95,7 +95,7 @@ module ElasticGraph
         end
 
         it "accepts the zero (unspecified) enum value" do
-          expect(failure_for(publish { |record| record.state = 0 })).to be_nil
+          expect(failure_for(publish { |record| record.state = :STATE_UNSPECIFIED })).to be_nil
         end
 
         it "accepts an abstract-typed field that has no concrete subtype set" do
@@ -128,11 +128,12 @@ module ElasticGraph
           "a `JsonSafeLong` in a nested list" => [{"visit_matrix" => [[1], [2**53]]}, "record.visit_matrix[1][0]"],
           "a `JsonSafeLong` in an abstract-typed field" => [{"shape" => {"__typename" => "Box", "visits" => 2**53}}, "record.shape.visits"],
           "an impossible `Date`" => [{"released" => "2023-02-29"}, "record.released"],
+          "a malformed `Date` with trailing characters" => [{"released" => "2024-02-29 extra"}, "record.released"],
           "an invalid `LocalTime`" => [{"local_time" => "25:00:00"}, "record.local_time"],
           "an unknown `TimeZone`" => [{"zone" => "Invalid/Zone"}, "record.zone"],
           "an invalid `Untyped` value" => [->(record) { record.payload = "invalid json" }, "record.payload"],
-          "an infinite `Float`" => [->(record) { record.ratio = Float::INFINITY }, "record.ratio"],
-          "a NaN `Float`" => [->(record) { record.ratio = Float::NAN }, "record.ratio"],
+          "an infinite `Float`" => [->(record) { record.ratio = ::Float::INFINITY }, "record.ratio"],
+          "a NaN `Float`" => [->(record) { record.ratio = ::Float::NAN }, "record.ratio"],
           "a `DateTime` before year 1" => [->(record) { record.at = timestamp(seconds: -62_135_596_801) }, "record.at"],
           "a `DateTime` after year 9999" => [->(record) { record.at = timestamp(seconds: 253_402_300_800) }, "record.at"],
           "a `DateTime` with negative nanos" => [->(record) { record.at = timestamp(nanos: -1) }, "record.at"],
@@ -298,6 +299,32 @@ module ElasticGraph
 
         it "requires the rollover timestamp when the repeated `id_source` has values" do
           expect(failure_for(publish({"tag_ids" => ["t1"]}, type: "Item"))).to include("record.created_at", "rollover index")
+        end
+      end
+
+      context "with a renamed built-in scalar, a `camelCase` field, and a field named `value`" do
+        before(:context) do
+          @schema_artifacts = generate_schema_artifacts(
+            extension_modules: [SchemaDefinition::APIExtension],
+            type_name_overrides: {"JsonSafeLong" => "SafeLong"}
+          ) do |schema|
+            schema.object_type "Reading" do |type|
+              type.field "id", "ID!"
+              type.field "value", "JsonSafeLong"
+              type.field "recordedOn", "Date"
+              type.index "readings"
+            end
+          end
+          @publisher = SpecSupport::ProtoPublisher.new(@schema_artifacts)
+        end
+
+        it "reports the overridden GraphQL scalar name on a field named `value`" do
+          expect(failure_for(publish({"value" => 2**53}, type: "Reading"))).to include("record.value is not a valid SafeLong")
+        end
+
+        it "validates `camelCase` fields using their protobuf field presence method" do
+          expect(failure_for(publish({"recordedOn" => "2023-02-29"}, type: "Reading"))).to include("record.recordedOn is not a valid Date")
+          expect(failure_for(publish({}, type: "Reading"))).to be_nil
         end
       end
 

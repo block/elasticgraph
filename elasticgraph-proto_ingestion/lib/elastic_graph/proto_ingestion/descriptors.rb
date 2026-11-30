@@ -7,6 +7,7 @@
 # frozen_string_literal: true
 
 require "elastic_graph/proto_ingestion"
+require "elastic_graph/proto_ingestion/proto_conversions"
 
 module ElasticGraph
   module ProtoIngestion
@@ -26,11 +27,11 @@ module ElasticGraph
       end
 
       def self.abstract?(descriptor)
-        !descriptor.lookup_oneof("value").nil?
+        !descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME).nil?
       end
 
       def self.unwrap_abstract(message)
-        alternative = message.value
+        alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
         return nil unless alternative
 
         message.public_send(alternative)
@@ -49,7 +50,7 @@ module ElasticGraph
           wrapper = leaf.subtype # : ::Google::Protobuf::Descriptor
           break unless wrapper.name.start_with?("#{descriptor.name}.")
 
-          leaf = wrapper.lookup("values") # : ::Google::Protobuf::FieldDescriptor
+          leaf = wrapper.lookup(ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME) # : ::Google::Protobuf::FieldDescriptor
         end
 
         UnwrappedField.new(name: name, presence_method: presence_method, list_depth: list_depth, leaf: leaf)

@@ -9,6 +9,7 @@
 require "elastic_graph/indexer/event"
 require "elastic_graph/indexer/ingestion_adapter"
 require "elastic_graph/proto_ingestion/descriptors"
+require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/record_preparer"
 require "elastic_graph/proto_ingestion/record_validator"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
@@ -28,9 +29,9 @@ module ElasticGraph
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
         @record_preparer = RecordPreparer.new(schema_artifacts)
         @validator = RecordValidator.new(@metadata)
-        object_types = schema_artifacts.runtime_metadata.object_types_by_name
-        @update_targets = object_types.transform_values(&:update_targets)
-        @ingestible_types = object_types.filter_map { |name, type| name unless type.update_targets.empty? }.to_set
+        @update_targets_by_type = schema_artifacts.runtime_metadata.object_types_by_name
+          .transform_values(&:update_targets)
+          .reject { |_, targets| targets.empty? }
       end
 
       # Validates the native protobuf record and prepares the event for the shared indexing pipeline.
@@ -52,7 +53,8 @@ module ElasticGraph
           type = Descriptors.type_name(record.class.descriptor, @metadata)
         end
 
-        return invalid("record", "The selected subtype is not ingestible.") unless @ingestible_types.include?(type)
+        update_targets = @update_targets_by_type[type]
+        return invalid("record", "`#{type}` is not ingestible.") unless update_targets
 
         if (error = @validator.error_for(record, wire_contract_only: skip_record_validation))
           return invalid("#{event.type} record", error)
@@ -60,7 +62,7 @@ module ElasticGraph
 
         record = record.dup
         record.id = event.id
-        if (error = rollover_error_for(type, record))
+        if (error = rollover_error_for(update_targets, record))
           return invalid("#{event.type} record", error)
         end
 
@@ -71,8 +73,8 @@ module ElasticGraph
 
       # Rollover timestamps select the destination index, rather than imposing GraphQL nullability.
       # A target with no derived IDs creates no operations and therefore needs no timestamp.
-      def rollover_error_for(type, record)
-        @update_targets.fetch(type).each do |target|
+      def rollover_error_for(update_targets, record)
+        update_targets.each do |target|
           next unless (path = target.rollover_timestamp_value_source)
 
           _, ids = resolve_path(record, target.id_source)
@@ -88,7 +90,7 @@ module ElasticGraph
         descriptor = record.class.descriptor
         currents = [record] # : ::Array[untyped]
         public_path = path.split(".").map do |part|
-          if (oneof = descriptor.lookup_oneof("value"))
+          if (oneof = descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME))
             concrete = currents.filter_map { |item| Descriptors.unwrap_abstract(item) }
             if concrete.empty?
               oneof_fields = oneof.to_a # : ::Array[::Google::Protobuf::FieldDescriptor]

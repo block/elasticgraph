@@ -3,6 +3,7 @@ module ElasticGraph
     class RecordValidator
       type typePlan = Type | AbstractType
 
+      DATE_REGEX: ::Regexp
       DATE_TIME_STRING_REGEX: ::Regexp
       TIMESTAMP_SECONDS_RANGE: ::Range[::Integer]
       TIMESTAMP_NANOS_RANGE: ::Range[::Integer]
@@ -19,7 +20,7 @@ module ElasticGraph
       @types: Support::ThreadSafeCache[::Class, typePlan]
 
       def initialize: (RuntimeMetadata::Schema) -> void
-      def error_for: (untyped, ?::String, ?wire_contract_only: bool) -> ::String?
+      def error_for: (untyped, ?wire_contract_only: bool) -> ::String?
 
       class Type < ::Data
         attr_reader fields: ::Array[Field]

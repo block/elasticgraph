@@ -10,6 +10,7 @@ require "date"
 require "elastic_graph/constants"
 require "elastic_graph/proto_ingestion"
 require "elastic_graph/proto_ingestion/descriptors"
+require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "elastic_graph/support/thread_safe_cache"
 require "elastic_graph/support/valid_time_zones"
@@ -23,13 +24,14 @@ module ElasticGraph
     # optional to keep accepting historical publishers, so GraphQL nullability is not checked.
     # @private
     class RecordValidator
+      DATE_REGEX = /\A\d{4}-\d{2}-\d{2}\z/
       DATE_TIME_STRING_REGEX = /\A(\d{4})-(\d{2})-(\d{2})[Tt ](\d{2}):(\d{2}):(\d{2})(?:\.\d+)?(?:[Zz]|[+-](\d{2}):(\d{2}))\z/
       TIMESTAMP_SECONDS_RANGE = (-62_135_596_800..253_402_300_799)
       TIMESTAMP_NANOS_RANGE = (0..999_999_999)
       WIRE_CONTRACT_SCALARS = %w[JsonSafeLong].to_set.freeze
 
       def self.valid_date?(value)
-        /\A\d{4}-\d{2}-\d{2}\z/.match?(value) &&
+        DATE_REGEX.match?(value) &&
           ::Date.valid_date?(value[0, 4].to_i, value[5, 2].to_i, value[8, 2].to_i)
       end
 
@@ -74,9 +76,9 @@ module ElasticGraph
       end
 
       # Wire-critical numeric ranges and unknown enum values are never sampled out.
-      def error_for(message, path = "record", wire_contract_only: false)
+      def error_for(message, wire_contract_only: false)
         type = resolve_type(message.class.descriptor)
-        type.error_for(message, path, wire_contract_only)
+        type.error_for(message, "record", wire_contract_only)
       end
 
       private
@@ -104,7 +106,7 @@ module ElasticGraph
         # @implements AbstractType
 
         def error_for(message, path, wire_contract_only)
-          alternative = message.value
+          alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
           return nil unless alternative
 
           types_by_alternative.fetch(alternative).error_for(message.public_send(alternative), path, wire_contract_only)
@@ -128,7 +130,7 @@ module ElasticGraph
         def validate_value(value, depth, path, wire_contract_only)
           if depth > 0
             value.each_with_index do |item, index|
-              nested = (depth > 1) ? item.values : item
+              nested = (depth > 1) ? item[ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME] : item
               if (error = validate_value(nested, depth - 1, "#{path}[#{index}]", wire_contract_only))
                 return error
               end
@@ -151,8 +153,8 @@ module ElasticGraph
       end
 
       def build_type(descriptor)
-        if (oneof = descriptor.lookup_oneof("value"))
-          types_by_alternative = {} # : ::Hash[::Symbol, Type | AbstractType]
+        if (oneof = descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME))
+          types_by_alternative = {} # : ::Hash[::Symbol, typePlan]
           oneof.each do |field|
             subtype = field.subtype # : ::Google::Protobuf::Descriptor
             types_by_alternative[field.name.to_sym] = resolve_type(subtype)

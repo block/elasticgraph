@@ -13,6 +13,7 @@ require "elastic_graph/schema_definition/rake_tasks"
 module ElasticGraph
   RSpec.describe "Indexing schema evolution", :factories, :capture_logs, :in_temp_dir, :rake_task do
     for_each_ingestion_format do |format|
+      let(:ingestion_format) { format }
       let(:path_to_schema) { "config/schema.rb" }
 
       before do
@@ -142,7 +143,7 @@ module ElasticGraph
           ::File.read(::File.join(CommonSpecHelpers::REPO_ROOT, "config", "schema", "teams.rb"))
         end
 
-        it "can index events for either JSON schema version" do
+        it "can index events for either schema version" do
           # Write v1 schema with a public `wins` JsonSafeLong field called `wins` in the index
           write_teams_schema_def(json_schema_version: 1) do |team_def|
             expect(team_def).to include('t.field "seasons_nested", "[TeamSeason!]!"')
@@ -190,7 +191,7 @@ module ElasticGraph
         end
 
         context "when `name_in_index` is added to an existing field to change the internal index field while keeping the same public field" do
-          it "can index events for either JSON schema version" do
+          it "can index events for either schema version" do
             # Write v1 schema with a public `wins` JsonSafeLong field called `wins` in the index
             write_teams_schema_def(json_schema_version: 1) do |team_def|
               safe_replace(
@@ -235,7 +236,7 @@ module ElasticGraph
             end
           end
 
-          it "can index events for either JSON schema version" do
+          it "can index events for either schema version" do
             write_v1_teams_schema_def_with_full_name
             dump_artifacts
 
@@ -273,7 +274,7 @@ module ElasticGraph
           end
         end
 
-        context "when an embedded type that was in an old JSON schema has been dropped" do
+        context "when an embedded type that was in an old schema has been dropped" do
           if format == :json
             it "requires the field and type to be declared deleted before dumping" do
               write_v1_teams_schema_def_with_details
@@ -326,7 +327,7 @@ module ElasticGraph
           end
         end
 
-        context "when an indexed type that was in an old JSON schema has been dropped" do
+        context "when an indexed type that was in an old schema has been dropped" do
           if format == :json
             it "requires the type to be declared deleted before dumping" do
               write_v1_address_schema_def_with_team
@@ -381,7 +382,7 @@ module ElasticGraph
 
         ::File.write(path_to_schema, <<~EOS)
           ElasticGraph.define_schema do |schema|
-            schema.json_schema_version #{json_schema_version} if schema.respond_to?(:json_schema_version)
+            #{json_schema_version_declaration(json_schema_version)}
 
             # Money is referenced by the team schema but is defined in the widgets schema so we have duplicate it here.
             schema.object_type "Money" do |t|
@@ -399,7 +400,7 @@ module ElasticGraph
         # This is a pared down schema definition of our normal test schema `Address` type.
         ::File.write(path_to_schema, <<~EOS)
           ElasticGraph.define_schema do |schema|
-            schema.json_schema_version #{json_schema_version} if schema.respond_to?(:json_schema_version)
+            #{json_schema_version_declaration(json_schema_version)}
 
             schema.object_type "Address" do |t|
               t.field "id", "ID!"
@@ -418,7 +419,7 @@ module ElasticGraph
         # This is a pared down schema definition of our normal test schema `Address` type.
         ::File.write(path_to_schema, <<~EOS)
           ElasticGraph.define_schema do |schema|
-            schema.json_schema_version #{json_schema_version} if schema.respond_to?(:json_schema_version)
+            #{json_schema_version_declaration(json_schema_version)}
 
             schema.object_type "Widget" do |t|
               t.field "id", "ID!"
@@ -429,6 +430,10 @@ module ElasticGraph
             end
           end
         EOS
+      end
+
+      def json_schema_version_declaration(version)
+        "schema.json_schema_version #{version}" if ingestion_format == :json
       end
 
       # Like `gsub` but also asserts that the expected pattern is in the string, so that we know that it actually replaced something.
