@@ -6,6 +6,8 @@
 #
 # frozen_string_literal: true
 
+require "elastic_graph/constants"
+require "elastic_graph/indexer/indexing_preparers/date_time"
 require "elastic_graph/proto_ingestion"
 require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
@@ -24,7 +26,7 @@ module ElasticGraph
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
         @scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
         @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
-        @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol | ::Integer, ::String?]]
+        @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
       end
 
       # Implements the indexer's record-preparer interface without an intermediate public record hash.
@@ -62,7 +64,7 @@ module ElasticGraph
         # @implements AbstractType
 
         def prepare(message, mapping_properties)
-          alternative = message.value
+          alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
           return nil unless alternative
 
           types_by_alternative.fetch(alternative).prepare(message.public_send(alternative), mapping_properties)
@@ -86,7 +88,7 @@ module ElasticGraph
         def prepare_value(value, nested_mapping, depth)
           if depth > 0
             return value.map do |item|
-              prepare_value((depth > 1) ? item.values : item, nested_mapping, depth - 1)
+              prepare_value((depth > 1) ? item[ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME] : item, nested_mapping, depth - 1)
             end
           end
 
@@ -105,7 +107,7 @@ module ElasticGraph
       end
 
       def build_type(descriptor)
-        if (oneof = descriptor.lookup_oneof("value"))
+        if (oneof = descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME))
           types_by_alternative = {} # : ::Hash[::Symbol, Type | AbstractType]
           oneof.each do |field|
             subtype = field.subtype # : ::Google::Protobuf::Descriptor
@@ -138,7 +140,7 @@ module ElasticGraph
           wrapper = leaf.subtype # : ::Google::Protobuf::Descriptor
           break unless wrapper.name.start_with?("#{descriptor.name}.")
 
-          leaf = wrapper.lookup("values") # : ::Google::Protobuf::FieldDescriptor
+          leaf = wrapper.lookup(ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME) # : ::Google::Protobuf::FieldDescriptor
         end
 
         case leaf.type
@@ -166,17 +168,12 @@ module ElasticGraph
           name = type_name_for(descriptor)
           overrides = @metadata.types_by_name[name]&.non_standard_enum_values_by_name || {}
           entries = descriptor.to_h
-          prefix = entries.key(0).to_s.delete_suffix("_UNSPECIFIED")
-          values = {} # : ::Hash[::Symbol | ::Integer, ::String?]
+          prefix = ProtoConversions.enum_value_prefix(name)
 
-          entries.each do |symbol, number|
+          entries.to_h do |symbol, number|
             key = symbol.to_s
-            value = (number == 0) ? nil : (overrides[key] || ProtoConversions.enum_value_to_eg_name(key, prefix))
-            # JRuby can expose repeated enum values as numbers rather than symbols.
-            values[symbol] = values[number] = value
+            [symbol, (number == 0) ? nil : (overrides[key] || ProtoConversions.enum_value_to_eg_name(key, prefix))]
           end
-
-          values
         end
       end
 
@@ -189,9 +186,13 @@ module ElasticGraph
         type_name ||= DEFAULT_SCALARS_BY_PROTO_TYPE.fetch(proto_type)
         preparer = @scalar_types_by_name.fetch(type_name).load_indexing_preparer.extension_class # : singleton(SchemaArtifacts::RuntimeMetadata::ScalarIndexingPreparerInterface)
 
-        if message_descriptor
-          # Message scalars (such as `google.protobuf.Timestamp`) are prepared from their canonical protobuf JSON form.
-          ->(value) { preparer.prepare_for_indexing(::JSON.parse(::Google::Protobuf.encode_json(value))) }
+        if message_descriptor&.name == "google.protobuf.Timestamp" && preparer == Indexer::IndexingPreparers::DateTime
+          # Produces what `IndexingPreparers::DateTime` would, without formatting and then re-parsing an ISO 8601 string.
+          ->(value) { ::Time.at(value.seconds, value.nanos, :nsec, in: "UTC").iso8601(DATE_TIME_PRECISION) }
+        elsif message_descriptor
+          # Message scalars (such as `google.protobuf.Duration`) are prepared from their protobuf JSON form.
+          # `emit_defaults` keeps zero-valued fields, which the canonical form omits.
+          ->(value) { preparer.prepare_for_indexing(::JSON.parse(::Google::Protobuf.encode_json(value, emit_defaults: true))) }
         elsif scalar == "Untyped"
           ->(value) { preparer.prepare_for_indexing(::JSON.parse(value)) }
         else

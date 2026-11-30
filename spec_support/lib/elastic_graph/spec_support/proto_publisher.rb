@@ -22,17 +22,19 @@ module ElasticGraph
       # so we cache the compiled descriptors by schema source to run `protoc` only once per unique schema.
       @descriptor_files_by_source = {}
 
-      def self.descriptor_files_for(source)
-        @descriptor_files_by_source[source] ||= ::Dir.mktmpdir("elasticgraph-proto") do |directory|
+      # `proto_paths` are directories that hold the `.proto` files that `schema.proto` imports, beyond those
+      # that `protoc` bundles (such as `google/protobuf/timestamp.proto`).
+      def self.descriptor_files_for(source, proto_paths = [])
+        @descriptor_files_by_source[[source, proto_paths]] ||= ::Dir.mktmpdir("elasticgraph-proto") do |directory|
           ::File.write(::File.join(directory, "schema.proto"), source)
           path = ::File.join(directory, "schema.pb")
-          output, status = ::Open3.capture2e(Protoc::PROTOC_BINARY, "--proto_path=#{directory}", "--include_imports", "--descriptor_set_out=#{path}", "schema.proto", chdir: directory)
+          output, status = ::Open3.capture2e(Protoc::PROTOC_BINARY, "--proto_path=#{directory}", *proto_paths.map { |path| "--proto_path=#{path}" }, "--include_imports", "--descriptor_set_out=#{path}", "schema.proto", chdir: directory)
           raise output unless status.success?
           ::Google::Protobuf::FileDescriptorSet.decode(::File.binread(path)).file.to_a
         end
       end
 
-      def initialize(schema_artifacts)
+      def initialize(schema_artifacts, proto_paths: [])
         @metadata = ProtoIngestion::RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
         @pool = ::Google::Protobuf::DescriptorPool.new
         source = if schema_artifacts.respond_to?(:proto_schema)
@@ -41,7 +43,7 @@ module ElasticGraph
           ::File.read(::File.join(schema_artifacts.artifacts_dir, "schema.proto"))
         end
 
-        files = ProtoPublisher.descriptor_files_for(source)
+        files = ProtoPublisher.descriptor_files_for(source, proto_paths)
         files.each do |file|
           @pool.add_serialized_file(::Google::Protobuf::FileDescriptorProto.encode(file))
         end

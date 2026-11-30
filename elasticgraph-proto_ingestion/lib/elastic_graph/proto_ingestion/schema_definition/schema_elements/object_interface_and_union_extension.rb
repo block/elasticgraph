@@ -7,6 +7,7 @@
 # frozen_string_literal: true
 
 require "elastic_graph/errors"
+require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/runtime_metadata/type"
 require "elastic_graph/proto_ingestion/schema_definition/schema_elements/proto_documentation"
 require "elastic_graph/support/casing"
@@ -154,7 +155,7 @@ module ElasticGraph
               )
               "    #{proto_subtype.proto_type_reference(package_name)} #{field_name} = #{field_number};"
             end
-            body_lines = ["  oneof value {", *alternatives, "  }"]
+            body_lines = ["  oneof #{ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME} {", *alternatives, "  }"]
             schema.reserved_field_numbers_for(message_name, active_field_names).each do |field_name, field_number|
               body_lines << "  reserved #{field_number}; // Previously used by #{field_name}."
             end
@@ -211,7 +212,7 @@ module ElasticGraph
                 end
                 [
                   "  message #{proto_list_wrapper_name(schema_field.name, level, depth)} {",
-                  "    repeated #{element_type} values = 1;",
+                  "    repeated #{element_type} #{ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME} = 1;",
                   "  }"
                 ].join("\n")
               end

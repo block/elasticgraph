@@ -6,7 +6,7 @@ module ElasticGraph
       @metadata: RuntimeMetadata::Schema
       @scalar_types_by_name: ::Hash[::String, SchemaArtifacts::RuntimeMetadata::ScalarType]
       @types: Support::ThreadSafeCache[::Class, typePlan]
-      @enums: Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol | ::Integer, ::String?]]
+      @enums: Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
 
       def initialize: (schemaArtifacts) -> void
       def prepare_for_index: (::String, untyped, ::Hash[::String, untyped]?) -> ::Hash[::String, untyped]?
@@ -44,7 +44,7 @@ module ElasticGraph
       def resolve_type: (::Google::Protobuf::Descriptor) -> typePlan
       def build_type: (::Google::Protobuf::Descriptor) -> typePlan
       def build_field: (::Google::Protobuf::Descriptor, ::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?) -> Field
-      def build_enum: (::Google::Protobuf::EnumDescriptor) -> ::Hash[::Symbol | ::Integer, ::String?]
+      def build_enum: (::Google::Protobuf::EnumDescriptor) -> ::Hash[::Symbol, ::String?]
       def build_scalar_preparer: (
         ::Google::Protobuf::FieldDescriptor,
         RuntimeMetadata::Field?,
