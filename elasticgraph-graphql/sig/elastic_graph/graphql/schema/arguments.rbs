@@ -2,10 +2,29 @@ module ElasticGraph
   class GraphQL
     class Schema
       module Arguments
+        EMPTY_HASH: ::Hash[::String, untyped]
+
+        class ArgInfo < ::Data
+          attr_reader name: ::String
+          attr_reader next_owner_name: ::String
+          attr_reader next_arg_infos: ::Hash[::Symbol, ArgInfo]?
+
+          def self.new: (
+            name: ::String,
+            next_owner_name: ::String,
+            next_arg_infos: ::Hash[::Symbol, ArgInfo]?
+          ) -> ArgInfo
+        end
+
+        def self.build_argument_infos_by_owner: (
+          ::Array[untyped]
+        ) -> ::Hash[untyped, ::Hash[::Symbol, ArgInfo]]
+
         def self.to_schema_form: (
-          ::Hash[::String, untyped],
-          untyped
-        ) -> ::Hash[::String, untyped]
+          untyped,
+          ::String,
+          ::Hash[::Symbol, ArgInfo]
+        ) -> untyped
       end
     end
   end

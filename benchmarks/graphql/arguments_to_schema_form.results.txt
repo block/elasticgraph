@@ -1,0 +1,28 @@
+==============================================================================
+1. Single-call `args_to_schema_form` (50-field FilterInput, compound filter)
+==============================================================================
+Allocations per call: before=58, after=20 (2.9x fewer)
+ruby 4.0.0 (2025-12-25 revision 553f1675f3) +PRISM [arm64-darwin25]
+Warming up --------------------------------------
+before (arguments.values + find)   760.000 i/100ms
+    after  (precomputed ArgInfo)    23.418k i/100ms
+Calculating -------------------------------------
+before (arguments.values + find)      7.602k (± 4.7%) i/s  (131.54 μs/i) -     23.560k in   3.099052s
+    after  (precomputed ArgInfo)    233.069k (± 1.7%) i/s    (4.29 μs/i) -    702.540k in   3.014303s
+
+Comparison:
+    after  (precomputed ArgInfo):   233068.8 i/s
+before (arguments.values + find):     7602.3 i/s - 30.66x  slower
+
+
+==============================================================================
+2. End-to-end GraphQL execution — simple nested filter (2,000 x 10 buckets)
+==============================================================================
+Median latency:     before= 1139.3 ms | after=  974.6 ms | saved= 164.6 ms (14.5% faster)
+Object allocations: before=   2752959 | after=   2471064 | saved=   281895 (10.2% fewer)
+
+==============================================================================
+3. End-to-end GraphQL execution — compound nested filter (2,000 x 10 buckets)
+==============================================================================
+Median latency:     before= 1542.4 ms | after= 1158.9 ms | saved= 383.5 ms (24.9% faster)
+Object allocations: before=   2837637 | after=   2503716 | saved=   333921 (11.8% fewer)

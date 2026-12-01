@@ -11,65 +11,106 @@ module ElasticGraph
     class Schema
       # A utility module for working with GraphQL schema arguments.
       module Arguments
-        # A utility method to convert the given `args_hash` to its schema form.
-        # The schema form is the casing of the arguments according to the GraphQL
-        # schema definition.  For example, consider a case like:
+        # Shared empty hash returned when no arguments are present.
+        EMPTY_HASH = begin
+          empty = {} # : ::Hash[::String, untyped]
+          empty.freeze
+        end
+
+        # Precomputed metadata for a single GraphQL argument definition, linking directly
+        # to the nested argument-info hash when the argument's unwrapped type is an input object.
         #
-        # type Query {
-        #   widgets(orderBy: [WidgetSort!]): [Widget!]!
-        # }
+        # @private
+        ArgInfo = ::Data.define(:name, :next_owner_name, :next_arg_infos)
+
+        # Builds an immutable, frozen map from each GraphQL field or input object type in
+        # `graphql_types` to its `{ keyword => ArgInfo }` lookup hash.
         #
-        # The GraphQL gem converts all arguments to ruby keyword args style (symbolized,
-        # snake_case keys) before passing the args to us, but the `orderBy` argument in
-        # the schema definition uses camelCase. ElasticGraph was designed to flexibly
-        # support whatever casing the schema developer chooses to use but the GraphQL
-        # gem's conversion to keyword args style gets in the way. ElasticGraph needs to
-        # receive the arguments in the casing form defined in the schema so that, for example,
-        # when it creates a datastore query, it correctly filters on fields according
-        # to the casing of the fields in the index.
+        # Built once at schema boot so request-time argument conversion performs O(1) hash
+        # lookups without triggering `graphql-ruby` `Warden` visibility checks, per-call hash
+        # allocations, or lock contention across threads.
         #
-        # This utility method converts an args hash back to its schema form (string keys,
-        # with the casing from the schema) by using the arg definitions themselves to get
-        # the arg names from the GraphQL schema.
+        # @private
+        def self.build_argument_infos_by_owner(graphql_types)
+          arg_infos_by_owner = {} # : ::Hash[untyped, ::Hash[::Symbol, ArgInfo]]
+
+          # Pass 1: allocate a placeholder hash for every owner that can have arguments so
+          # cyclic input objects (e.g. `and: [WidgetFilterInput!]`) can link directly to
+          # each other in Pass 2. Owners with no arguments share `EMPTY_HASH`.
+          __skip__ = graphql_types.each do |type|
+            if type.respond_to?(:all_argument_definitions)
+              arg_infos_by_owner[type] = {}
+            elsif type.respond_to?(:all_field_definitions)
+              type.all_field_definitions.each do |field|
+                arg_infos_by_owner[field] = field.all_argument_definitions.empty? ? EMPTY_HASH : {}
+              end
+            end
+          end
+
+          # Pass 2: populate each non-empty owner's `{ keyword => ArgInfo }` map.
+          __skip__ = arg_infos_by_owner.each do |owner, arg_infos|
+            next if arg_infos.equal?(EMPTY_HASH)
+
+            owner.all_argument_definitions.each do |arg_defn|
+              next_owner = arg_defn.type.unwrap
+              arg_infos[arg_defn.keyword] = ArgInfo.new(
+                name: arg_defn.name,
+                next_owner_name: next_owner.graphql_name,
+                next_arg_infos: arg_infos_by_owner[next_owner]
+              )
+            end
+          end
+
+          # Pass 3: freeze all nested hashes and the outer index for lock-free thread safety.
+          arg_infos_by_owner.each_value(&:freeze)
+          arg_infos_by_owner.freeze
+        end
+
+        # A utility method to convert the given `args_value` to its schema form using a
+        # precomputed `{ keyword => ArgInfo }` hash built by {.build_argument_infos_by_owner}.
+        #
+        # The schema form is the casing of the arguments according to the GraphQL schema
+        # definition. For example, consider:
+        #
+        #   type Query {
+        #     widgets(orderBy: [WidgetSort!]): [Widget!]!
+        #   }
+        #
+        # The GraphQL gem converts all arguments to Ruby keyword args style (symbolized,
+        # snake_case keys) before passing them to resolvers, but ElasticGraph supports whatever
+        # casing the schema developer chooses. This method converts an args hash back to its
+        # schema form (string keys matching the GraphQL schema definition).
         #
         # Example:
         #
-        #   to_schema_form({ order_by: ["size"] }, widgets_field)
+        #   to_schema_form({ order_by: ["size"] }, "widgets", widgets_arg_infos)
         #     # => { "orderBy" => ["size"] }
         #
-        # The implementation here was taken from a code snippet provided by the maintainer of
-        # the GraphQL gem: https://github.com/rmosolgo/graphql-ruby/issues/2869
-        def self.to_schema_form(args_value, args_owner)
-          # For custom scalar types (such as `_Any` for apollo federation), `args_owner` won't
-          # response to `arguments`.
-          return args_value unless args_owner.respond_to?(:arguments)
-
+        # @private
+        def self.to_schema_form(args_value, owner_name, arg_infos)
           __skip__ = case args_value
-          when Hash, ::GraphQL::Schema::InputObject
-            arg_defns = args_owner.arguments.values
+          when ::Hash, ::GraphQL::Schema::InputObject
+            return EMPTY_HASH if args_value.empty?
 
-            {}.tap do |accumulator|
-              args_value.each do |key, value|
-                # Note: we could build `arg_defns` into a hash keyed by `keyword`
-                # outside of this loop, to give us an O(1) lookup here. However,
-                # usually there are a small number of args (e.g 1 or 2, maybe up
-                # to 6 in extreme cases) so it's probably likely to be ultimately
-                # slower to build the hash, particularly when you account for the
-                # extra memory allocation and GC for the hash.
-                arg_defn = arg_defns.find do |a|
-                  a.keyword == key
-                end || raise(Errors::SchemaError, "Cannot find an argument definition for #{key.inspect} on `#{args_owner.name}`")
-
-                next_owner = arg_defn.type.unwrap
-                accumulator[arg_defn.name] = to_schema_form(value, next_owner)
+            accumulator = {}
+            args_value.each do |key, value|
+              arg_info = arg_infos.fetch(key) do
+                raise Errors::SchemaError, "Cannot find an argument definition for #{key.inspect} on `#{owner_name}`"
               end
+
+              next_arg_infos = arg_info.next_arg_infos
+              accumulator[arg_info.name] =
+                if next_arg_infos && !value.nil?
+                  to_schema_form(value, arg_info.next_owner_name, next_arg_infos)
+                else
+                  value
+                end
             end
-          when Array
-            args_value.map { |arg_value| to_schema_form(arg_value, args_owner) }
+            accumulator
+          when ::Array
+            args_value.map { |arg_value| to_schema_form(arg_value, owner_name, arg_infos) }
           else
-            # simplecov:disable -- not sure how to cover this but we want this default branch.
             args_value
-            # simplecov:enable
           end
         end
       end
