@@ -17,6 +17,8 @@ module ElasticGraph
 
       def self.type_name: (::Google::Protobuf::Descriptor | ::Google::Protobuf::EnumDescriptor, RuntimeMetadata::Schema) -> ::String
       def self.internal_message?: (::Google::Protobuf::Descriptor, RuntimeMetadata::Schema) -> bool
+      def self.abstract?: (::Google::Protobuf::Descriptor) -> bool
+      def self.unwrap_abstract: (untyped) -> untyped
       def self.unwrap_field: (::Google::Protobuf::Descriptor, ::Google::Protobuf::FieldDescriptor) -> UnwrappedField
       def self.scalar_info: (
         ::Google::Protobuf::FieldDescriptor,
