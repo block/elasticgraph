@@ -6,6 +6,7 @@ module ElasticGraph
 
       @metadata: RuntimeMetadata::Schema
       @record_preparer: RecordPreparer
+      @validator: RecordValidator
       @update_targets_by_type: ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
 
       def initialize: (schema_artifacts: schemaArtifacts) -> void

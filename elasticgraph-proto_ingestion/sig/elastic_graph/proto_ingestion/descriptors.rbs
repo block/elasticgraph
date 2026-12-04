@@ -24,7 +24,7 @@ module ElasticGraph
         ::Google::Protobuf::FieldDescriptor,
         RuntimeMetadata::Field?,
         RuntimeMetadata::Schema
-      ) -> [::String, ::String?]
+      ) -> [::String, ::String]
     end
   end
 end
