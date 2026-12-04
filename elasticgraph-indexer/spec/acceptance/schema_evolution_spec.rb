@@ -105,17 +105,17 @@ module ElasticGraph
       end
 
       context "when a schema has evolved to lose a new field and we are running on a new datastore cluster that doesn't have the removed field in its mapping" do
-        if format == :json
-          it "requires the removed field to be declared deleted before dumping" do
-            write_address_schema_def(json_schema_version: 1, address_extras: "t.field 'deprecated', 'String'")
-            dump_artifacts
+        it "requires the removed field to be declared deleted before dumping",
+          pending: format == :proto && "Protobuf schema dumping does not yet require removed fields to be declared deleted." do
+          write_address_schema_def(json_schema_version: 1, address_extras: "t.field 'deprecated', 'String'")
+          dump_artifacts
 
-            # Attempt to drop the field; ElasticGraph should give us an error due to it still existing in the old JSON schema version.
-            write_address_schema_def(json_schema_version: 2)
-            expect { dump_artifacts }.to abort_with a_string_including(
-              "The `Address.deprecated` field (which existed in JSON schema version 1) no longer exists in the current schema definition."
-            )
-          end
+          # Attempt to drop the field; ElasticGraph should give us an error due to it still existing in the old schema.
+          write_address_schema_def(json_schema_version: 2)
+          expect { dump_artifacts }.to abort_with a_string_including(
+            "The `Address.deprecated` field",
+            "no longer exists in the current schema definition."
+          )
         end
 
         it "can still ingest old schema version events that have the removed field" do
@@ -219,21 +219,21 @@ module ElasticGraph
         end
 
         context "when a public field is renamed and `name_in_index` is used to make the new field keep reading and writing the existing index field" do
-          if format == :json
-            it "requires the rename to be declared before dumping" do
-              write_v1_teams_schema_def_with_full_name
-              dump_artifacts
+          it "requires the rename to be declared before dumping",
+            pending: format == :proto && "Protobuf schema dumping does not yet require renamed fields to be declared." do
+            write_v1_teams_schema_def_with_full_name
+            dump_artifacts
 
-              # Attempt to write a v2 schema with the `full_name` field renamed to `name` (while keeping the same field name in the index)
-              # ElasticGraph should raise an error since it's not sure what to do with that field on old events.
-              write_teams_schema_def(json_schema_version: 2) do |team_def|
-                expect(team_def).to include 't.field "name", "String"'
-                team_def
-              end
-              expect { dump_artifacts }.to abort_with a_string_including(
-                "The `Player.full_name` field (which existed in JSON schema version 1) no longer exists in the current schema definition."
-              )
+            # Attempt to write a v2 schema with the `full_name` field renamed to `name` (while keeping the same field name in the index)
+            # ElasticGraph should raise an error since it's not sure what to do with that field on old events.
+            write_teams_schema_def(json_schema_version: 2) do |team_def|
+              expect(team_def).to include 't.field "name", "String"'
+              team_def
             end
+            expect { dump_artifacts }.to abort_with a_string_including(
+              "The `Player.full_name` field",
+              "no longer exists in the current schema definition."
+            )
           end
 
           it "can index events for either schema version" do
@@ -275,27 +275,27 @@ module ElasticGraph
         end
 
         context "when an embedded type that was in an old schema has been dropped" do
-          if format == :json
-            it "requires the field and type to be declared deleted before dumping" do
-              write_v1_teams_schema_def_with_details
-              dump_artifacts
+          it "requires the field and type to be declared deleted before dumping",
+            pending: format == :proto && "Protobuf schema dumping does not yet require removed fields and types to be declared deleted." do
+            write_v1_teams_schema_def_with_details
+            dump_artifacts
 
-              # Attempt to write a v2 schema with the `TeamDetails` type and referencing field removed.
-              # ElasticGraph should raise an error since it's not sure what to do with that field/type on old events.
-              write_teams_schema_def(json_schema_version: 2) do |team_def|
-                safe_replace(
-                  safe_replace(team_def, 't.field "details", "TeamDetails"', ""),
-                  /schema.object_type "TeamDetails".*?\bend\n/m,
-                  ""
-                )
-              end
-              expect {
-                dump_artifacts
-              }.to abort_with a_string_including(
-                "The `Team.details` field (which existed in JSON schema version 1) no longer exists in the current schema definition.",
-                "The `TeamDetails` type (which existed in JSON schema version 1) no longer exists in the current schema definition."
+            # Attempt to write a v2 schema with the `TeamDetails` type and referencing field removed.
+            # ElasticGraph should raise an error since it's not sure what to do with that field/type on old events.
+            write_teams_schema_def(json_schema_version: 2) do |team_def|
+              safe_replace(
+                safe_replace(team_def, 't.field "details", "TeamDetails"', ""),
+                /schema.object_type "TeamDetails".*?\bend\n/m,
+                ""
               )
             end
+            expect {
+              dump_artifacts
+            }.to abort_with a_string_including(
+              "The `Team.details` field",
+              "The `TeamDetails` type",
+              "no longer exists in the current schema definition."
+            )
           end
 
           it "correctly ignores that type's data when ingesting old events" do
@@ -328,19 +328,19 @@ module ElasticGraph
         end
 
         context "when an indexed type that was in an old schema has been dropped" do
-          if format == :json
-            it "requires the type to be declared deleted before dumping" do
-              write_v1_address_schema_def_with_team
-              dump_artifacts
+          it "requires the type to be declared deleted before dumping",
+            pending: format == :proto && "Protobuf schema dumping does not yet require removed types to be declared deleted." do
+            write_v1_address_schema_def_with_team
+            dump_artifacts
 
-              # Attempt to drop the `Team` indexed type--ElasticGraph should fail indicating it is still on the v1 schema.
-              write_address_schema_def(json_schema_version: 2)
-              expect {
-                dump_artifacts
-              }.to abort_with a_string_including(
-                "The `Team` type (which existed in JSON schema version 1) no longer exists in the current schema definition."
-              )
-            end
+            # Attempt to drop the `Team` indexed type--ElasticGraph should fail indicating it is still on the v1 schema.
+            write_address_schema_def(json_schema_version: 2)
+            expect {
+              dump_artifacts
+            }.to abort_with a_string_including(
+              "The `Team` type",
+              "no longer exists in the current schema definition."
+            )
           end
 
           # The current protobuf envelope reserves the deleted type's alternative, so an old event decodes without a record.
