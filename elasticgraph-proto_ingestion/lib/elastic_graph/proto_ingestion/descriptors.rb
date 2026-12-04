@@ -66,6 +66,7 @@ module ElasticGraph
 
         proto_type = message_descriptor ? message_descriptor.name : leaf_field.type.to_s
         type_name ||= DEFAULT_SCALARS_BY_PROTO_TYPE.fetch(proto_type)
+        scalar ||= type_name
         [type_name, scalar]
       end
     end
