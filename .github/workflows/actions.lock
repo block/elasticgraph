@@ -9,6 +9,7 @@ workflows:
         - 'docker/build-push-action@v7.4.0'
         - 'docker/login-action@v4.7.0'
         - 'docker/setup-buildx-action@v4.4.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'kengotoda/actions-setup-docker-compose@v1.2.11'
         - 'ruby/setup-ruby@v1.335.0'
         - 'step-security/harden-runner@v2.22.3'
@@ -31,7 +32,6 @@ workflows:
         - 'step-security/harden-runner@v2.22.3'
     '.github/workflows/release.yaml':
         - 'actions/checkout@v7.0.1'
-        - 'ncipollo/release-action@v1.21.0'
         - 'peter-evans/create-pull-request@v8.1.1'
         - 'ruby/setup-ruby@v1.335.0'
         - 'rubygems/release-gem@v1.4.1'
@@ -125,16 +125,16 @@ dependencies:
         commit: 'sha1-9b3254085494b55a0f7c4c2b3d2d52cc712ce370'
         owner_id: 9919
         repo_id: 259445878
+    'github/gh-actions-lock@verify/v0.5.1':
+        ref: 'verify/v0.5.1'
+        commit: 'sha1-5fa07d19c267d19e29f4341f10fdf7f516375038'
+        owner_id: 9919
+        repo_id: 1217640442
     'kengotoda/actions-setup-docker-compose@v1.2.11':
         ref: 'v1.2.11'
         commit: 'sha1-b09fb2b902df45b91982bc46858188f2a714ee5f'
         owner_id: 505751
         repo_id: 290669864
-    'ncipollo/release-action@v1.21.0':
-        ref: 'v1.21.0'
-        commit: 'sha1-339a81892b84b4eeb0f6e744e4574d79d0d9b8dd'
-        owner_id: 5712756
-        repo_id: 204020546
     'ossf/scorecard-action@v2.5.0':
         ref: 'v2.5.0'
         commit: 'sha1-fa7117db83c52d787ae5a89f350999701505d78e'

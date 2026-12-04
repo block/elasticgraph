@@ -129,7 +129,11 @@ jobs:
         uses: ruby/setup-ruby@v1.335.0
         with:
           ruby-version: "4.0"
-          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
+          # This job publishes images from main, so it must not restore a gem cache another run could have written.
+          bundler-cache: false
+
+      - name: Install gems
+        run: bundle install
 
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4.4.1
@@ -209,6 +213,9 @@ jobs:
 
       - name: Checkout
         uses: actions/checkout@v7.0.1
+
+      - name: Verify actions.lock
+        uses: github/gh-actions-lock@verify/v0.5.1
 
       - name: Install action-validator with asdf
         uses: asdf-vm/actions/install@v4.0.1

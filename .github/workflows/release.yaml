@@ -48,8 +48,13 @@ jobs:
         uses: ruby/setup-ruby@v1.335.0
         with:
           working-directory: config/release
-          bundler-cache: true
+          # A release must not restore a gem cache another run could have written.
+          bundler-cache: false
           ruby-version: ruby
+
+      - name: Install release gems
+        working-directory: config/release
+        run: bundle install
 
       - name: Setup Git Config
         # https://github.com/orgs/community/discussions/26560#discussioncomment-3531273
@@ -125,8 +130,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Create GitHub Release
-        uses: ncipollo/release-action@v1.21.0
-        with:
-          draft: true
-          generateReleaseNotes: true
-          tag: v${{ inputs.version }}
+        run: gh release create "v${VERSION}" --draft --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}
