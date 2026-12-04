@@ -26,6 +26,17 @@ module ElasticGraph
         descriptor.name.start_with?("#{metadata.package_name}.")
       end
 
+      def self.abstract?(descriptor)
+        !descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME).nil?
+      end
+
+      def self.unwrap_abstract(message)
+        alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
+        return nil unless alternative
+
+        message.public_send(alternative)
+      end
+
       def self.unwrap_field(descriptor, field)
         name = field.name
         presence_method = (field.label == :repeated) ? nil : :"has_#{name}?"
