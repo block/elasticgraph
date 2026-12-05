@@ -12,17 +12,17 @@ source "https://rubygems.org", cooldown: 7
 group :development do
   gem "aws_lambda_ric", "~> 3.2", ">= 3.2.1"
   # graphql-c_parser is no longer a hard dependency, but we include it here for faster CI tests
-  gem "graphql-c_parser", "~> 1.1", ">= 1.1.4", platforms: :ruby
+  gem "graphql-c_parser", "~> 1.2", platforms: :ruby
   # Vendors precompiled `protoc` binaries, so neither CI nor contributors need a system `protoc` install.
-  gem "grpc-tools", "~> 1.84", ">= 1.84.1"
+  gem "grpc-tools", "~> 1.85", ">= 1.85.4"
   gem "benchmark-ips", "~> 2.15", ">= 2.15.1"
   gem "coderay", "~> 1.1", ">= 1.1.3"
   gem "factory_bot", "~> 6.6"
   gem "faker", "~> 3.8"
   gem "flatware-rspec", "~> 2.4", platforms: :ruby
-  gem "httpx", "~> 1.9"
+  gem "httpx", "~> 1.9", ">= 1.9.1"
   gem "memory_profiler", "~> 1.1"
-  gem "nokogiri", "~> 1.19", ">= 1.19.5"
+  gem "nokogiri", "~> 1.19", ">= 1.19.7"
   gem "method_source", "~> 1.1"
   gem "rack-test", "~> 2.3"
   gem "rspec", "~> 3.13", ">= 3.13.2"
@@ -41,7 +41,7 @@ group :development do
   gem "standard", "~> 1.57.0"
   gem "steep", "~> 2.1.0", platforms: :ruby
   gem "super_diff", "~> 0.19"
-  gem "vcr", "~> 6.4"
+  gem "vcr", "~> 6.4", ">= 6.4.1"
 end
 
 # Documentation/website gems
@@ -59,7 +59,7 @@ group :site do
     gem "yard", "~> 0.9", ">= 0.9.45"
     gem "yard-doctest", "~> 0.1", ">= 0.1.17"
     gem "yard-markdown", "~> 0.10"
-    gem "irb", "~> 1.18" # Needed for yard on Ruby 4.0
+    gem "irb", "~> 1.19" # Needed for yard on Ruby 4.0
   end
 
   # Pull in a YAML syntax highlighting fix so that our JSON schemas render correctly at the website:
