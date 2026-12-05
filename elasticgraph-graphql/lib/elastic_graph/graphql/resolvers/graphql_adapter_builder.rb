@@ -7,6 +7,7 @@
 # frozen_string_literal: true
 
 require "elastic_graph/errors"
+require "elastic_graph/graphql/schema/arguments"
 
 module ElasticGraph
   class GraphQL
@@ -68,11 +69,17 @@ module ElasticGraph
                       lookahead = args[:lookahead]
 
                       # Convert args to the form they were defined in the schema, undoing the normalization
-                      # the GraphQL gem does to convert them to Ruby keyword args form.
-                      args = schema_field.args_to_schema_form(args.except(:lookahead))
+                      # the GraphQL gem does to convert them to Ruby keyword args form. When `:lookahead`
+                      # is the only entry, skip both `Hash#except` and conversion.
+                      schema_args =
+                        if args.size == 1 && args.key?(:lookahead)
+                          Schema::Arguments::EMPTY_HASH
+                        else
+                          schema_field.args_to_schema_form(args.except(:lookahead))
+                        end
 
-                      result = resolver.resolve(field: schema_field, object: object, args: args, context: context, lookahead: lookahead) do
-                        @query_adapter.build_query_from(field: schema_field, args: args, lookahead: lookahead, context: context)
+                      result = resolver.resolve(field: schema_field, object: object, args: schema_args, context: context, lookahead: lookahead) do
+                        @query_adapter.build_query_from(field: schema_field, args: schema_args, lookahead: lookahead, context: context)
                       end
 
                       # Give the field a chance to coerce the result before returning it. Initially, this is only used to deal with
@@ -92,9 +99,9 @@ module ElasticGraph
                       schema_field = context.elastic_graph_schema.field_named(type_name, field_name)
                       # Convert args to the form they were defined in the schema, undoing the normalization
                       # the GraphQL gem does to convert them to Ruby keyword args form.
-                      args = schema_field.args_to_schema_form(args)
+                      schema_args = args.empty? ? Schema::Arguments::EMPTY_HASH : schema_field.args_to_schema_form(args)
 
-                      result = resolver.resolve(field: schema_field, object: object, args: args, context: context)
+                      result = resolver.resolve(field: schema_field, object: object, args: schema_args, context: context)
 
                       # Give the field a chance to coerce the result before returning it. Initially, this is only used to deal with
                       # enum value overrides (e.g. so that if `DayOfWeek.MONDAY` has been overridden to `DayOfWeek.MON`, we can coerce
