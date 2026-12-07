@@ -1,0 +1,22 @@
+module ElasticGraph
+  module ProtoIngestion
+    class IngestionAdapter
+      include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
+      ValidationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::ValidationResult)
+
+      @metadata: RuntimeMetadata::Schema
+      @descriptors: Descriptors
+      @record_preparer: RecordPreparer
+      @update_targets_by_type: ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
+
+      def initialize: (schema_artifacts: schemaArtifacts) -> void
+
+      private
+
+      def rollover_error_for: (::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget], untyped) -> ::String?
+      def resolve_path: (untyped, ::String) -> [::Array[::String], ::Array[untyped]]
+      def invalid: (::String, ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::ValidationResult
+      def raise: (*untyped) -> bot
+    end
+  end
+end
