@@ -6,7 +6,6 @@
 #
 # frozen_string_literal: true
 
-require "date"
 require "elastic_graph/constants"
 require "elastic_graph/indexer/event"
 require "elastic_graph/indexer/ingestion_adapter"
@@ -14,6 +13,7 @@ require "elastic_graph/indexer/operation/update"
 require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/record_preparer"
+require "elastic_graph/proto_ingestion/record_validator"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "google/protobuf"
 
@@ -31,13 +31,12 @@ module ElasticGraph
       # Matches the values that JSON ingestion accepts for a routing field.
       NON_WHITE_SPACE_REGEX = ::Regexp.new(HAS_NON_WHITE_SPACE_REGEX)
 
-      DATE_REGEX = /\A\d{4}-\d{2}-\d{2}\z/
-
       # Format checks for rollover timestamp scalars whose protobuf type accepts values the datastore request rejects.
+      # `RecordValidator` checks these formats too, but sampling can skip it.
       TIMESTAMP_CHECKS_BY_SCALAR = {
-        "Date" => ->(value) { DATE_REGEX.match?(value) && ::Date.valid_date?(value[0, 4].to_i, value[5, 2].to_i, value[8, 2].to_i) }
+        "Date" => ->(value) { RecordValidator.valid_date?(value) }
       }.freeze # : ::Hash[::String, ^(untyped) -> boolish]
-      private_constant :NON_WHITE_SPACE_REGEX, :TIMESTAMP_CHECKS_BY_SCALAR, :DATE_REGEX
+      private_constant :NON_WHITE_SPACE_REGEX, :TIMESTAMP_CHECKS_BY_SCALAR
 
       # @param schema_artifacts [SchemaArtifacts::FromDisk] generated schema artifacts
       def initialize(schema_artifacts:)
@@ -48,6 +47,7 @@ module ElasticGraph
           descriptors: @descriptors,
           scalar_types_by_name: schema_artifacts.runtime_metadata.scalar_types_by_name
         )
+        @validator = RecordValidator.new(@metadata)
         @update_targets_by_type = schema_artifacts.runtime_metadata.object_types_by_name
           .transform_values(&:update_targets)
           .reject { |_, targets| targets.empty? }
@@ -55,8 +55,8 @@ module ElasticGraph
 
       # Validates the protobuf record and prepares the event for indexing.
       # @param event [Indexer::Event] a protobuf indexing event with a validated envelope
-      # @param skip_record_validation [Boolean] ignored: this adapter runs the same checks either way, because each
-      #   check guards a value the datastore request needs
+      # @param skip_record_validation [Boolean] whether to omit semantic record validation. The routing and rollover
+      #   checks run either way, because each guards a value the datastore request needs.
       # @return [Indexer::IngestionAdapter::ValidationResult] validation and normalized event
       def validate_event(event, skip_record_validation: false)
         record = event.record
@@ -75,6 +75,10 @@ module ElasticGraph
 
         update_targets = @update_targets_by_type[type]
         return invalid(event, "`#{type}` is not ingestible.") unless update_targets
+
+        if (error = @validator.error_for(record, wire_contract_only: skip_record_validation))
+          return invalid(event, error)
+        end
 
         record = record.dup
         record["id"] = event.id
