@@ -105,7 +105,8 @@ module ElasticGraph
       end
 
       context "when a schema has evolved to lose a new field and we are running on a new datastore cluster that doesn't have the removed field in its mapping" do
-        it "requires the removed field to be declared deleted before dumping", pending: format == :proto && "Protobuf schema dumping does not yet require removed fields to be declared deleted." do
+        it "requires the removed field to be declared deleted before dumping" do
+          pending_for_proto "Protobuf schema dumping does not yet require removed fields to be declared deleted."
           write_address_schema_def(json_schema_version: 1, address_extras: "t.field 'deprecated', 'String'")
           dump_artifacts
 
@@ -218,7 +219,8 @@ module ElasticGraph
         end
 
         context "when a public field is renamed and `name_in_index` is used to make the new field keep reading and writing the existing index field" do
-          it "requires the rename to be declared before dumping", pending: format == :proto && "Protobuf schema dumping does not yet require renamed fields to be declared." do
+          it "requires the rename to be declared before dumping" do
+            pending_for_proto "Protobuf schema dumping does not yet require renamed fields to be declared."
             write_v1_teams_schema_def_with_full_name
             dump_artifacts
 
@@ -273,7 +275,8 @@ module ElasticGraph
         end
 
         context "when an embedded type that was in an old schema has been dropped" do
-          it "requires the field and type to be declared deleted before dumping", pending: format == :proto && "Protobuf schema dumping does not yet require removed fields and types to be declared deleted." do
+          it "requires the field and type to be declared deleted before dumping" do
+            pending_for_proto "Protobuf schema dumping does not yet require removed fields and types to be declared deleted."
             write_v1_teams_schema_def_with_details
             dump_artifacts
 
@@ -325,7 +328,8 @@ module ElasticGraph
         end
 
         context "when an indexed type that was in an old schema has been dropped" do
-          it "requires the type to be declared deleted before dumping", pending: format == :proto && "Protobuf schema dumping does not yet require removed types to be declared deleted." do
+          it "requires the type to be declared deleted before dumping" do
+            pending_for_proto "Protobuf schema dumping does not yet require removed types to be declared deleted."
             write_v1_address_schema_def_with_team
             dump_artifacts
 
@@ -426,6 +430,10 @@ module ElasticGraph
 
       def json_schema_version_declaration(version)
         "schema.json_schema_version #{version}" if ingestion_format == :json
+      end
+
+      def pending_for_proto(reason)
+        pending(reason) if ingestion_format == :proto
       end
 
       # Like `gsub` but also asserts that the expected pattern is in the string, so that we know that it actually replaced something.
