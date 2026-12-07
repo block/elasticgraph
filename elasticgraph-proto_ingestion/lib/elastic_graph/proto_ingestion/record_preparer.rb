@@ -25,6 +25,7 @@ module ElasticGraph
     class RecordPreparer
       def initialize(schema_artifacts)
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
+        @descriptors = Descriptors.new(@metadata)
         @scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
         @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
         @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
@@ -117,7 +118,7 @@ module ElasticGraph
           return AbstractType.new(types_by_alternative)
         end
 
-        name = Descriptors.type_name(descriptor, @metadata)
+        name = @descriptors.type_name(descriptor)
         overrides = @metadata.types_by_name[name]&.fields_by_name || {}
         fields = descriptor.map do |entry|
           field = entry # : ::Google::Protobuf::FieldDescriptor
@@ -128,7 +129,7 @@ module ElasticGraph
       end
 
       def build_field(descriptor, field, field_meta)
-        info = Descriptors.unwrap_field(descriptor, field)
+        info = @descriptors.unwrap_field(descriptor, field)
         name_in_index = field_meta&.name_in_index || info.name
         leaf = info.leaf
 
@@ -140,10 +141,10 @@ module ElasticGraph
           leaf_preparer = ->(value) { enum_values.fetch(value) }
         when :message
           message_descriptor = leaf.subtype # : ::Google::Protobuf::Descriptor
-          if Descriptors.internal_message?(message_descriptor, @metadata)
-            child_type = resolve_type(message_descriptor)
-          else
+          if @descriptors.scalar_message?(message_descriptor, field_meta)
             leaf_preparer = build_scalar_preparer(leaf, field_meta)
+          else
+            child_type = resolve_type(message_descriptor)
           end
         else
           leaf_preparer = build_scalar_preparer(leaf, field_meta)
@@ -154,7 +155,7 @@ module ElasticGraph
 
       def build_enum(descriptor)
         @enums.fetch_or_store(descriptor) do
-          name = Descriptors.type_name(descriptor, @metadata)
+          name = @descriptors.type_name(descriptor)
           overrides = @metadata.types_by_name[name]&.non_standard_enum_values_by_name || {}
           entries = descriptor.to_h
           prefix = ProtoConversions.enum_value_prefix(name)
@@ -167,8 +168,8 @@ module ElasticGraph
       end
 
       def build_scalar_preparer(leaf_field, field_meta)
-        type_name, scalar = Descriptors.scalar_info(leaf_field, field_meta, @metadata)
-        preparer = @scalar_types_by_name.fetch(type_name).load_indexing_preparer.extension_class # : singleton(SchemaArtifacts::RuntimeMetadata::ScalarIndexingPreparerInterface)
+        scalar_info = @descriptors.scalar_info(leaf_field, field_meta)
+        preparer = @scalar_types_by_name.fetch(scalar_info.type_name).load_indexing_preparer.extension_class # : singleton(SchemaArtifacts::RuntimeMetadata::ScalarIndexingPreparerInterface)
 
         if leaf_field.type == :message
           message_descriptor = leaf_field.subtype # : ::Google::Protobuf::Descriptor
@@ -180,7 +181,7 @@ module ElasticGraph
             # `emit_defaults` keeps zero-valued fields, which the canonical form omits.
             ->(value) { preparer.prepare_for_indexing(::JSON.parse(::Google::Protobuf.encode_json(value, emit_defaults: true))) }
           end
-        elsif scalar == "Untyped"
+        elsif scalar_info.scalar == "Untyped"
           ->(value) { preparer.prepare_for_indexing(::JSON.parse(value)) }
         else
           ->(value) { preparer.prepare_for_indexing(value) }

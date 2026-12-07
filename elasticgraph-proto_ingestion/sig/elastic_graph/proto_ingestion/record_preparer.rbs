@@ -4,6 +4,7 @@ module ElasticGraph
       type typePlan = Type | AbstractType
 
       @metadata: RuntimeMetadata::Schema
+      @descriptors: Descriptors
       @scalar_types_by_name: ::Hash[::String, SchemaArtifacts::RuntimeMetadata::ScalarType]
       @types: Support::ThreadSafeCache[::Class, typePlan]
       @enums: Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
