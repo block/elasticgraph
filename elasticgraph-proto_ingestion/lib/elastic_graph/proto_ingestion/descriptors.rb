@@ -38,6 +38,17 @@ module ElasticGraph
         !field_meta&.type.nil? || DEFAULT_SCALARS_BY_PROTO_TYPE.key?(message_descriptor.name)
       end
 
+      def abstract?(descriptor)
+        !descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME).nil?
+      end
+
+      def unwrap_abstract(message)
+        alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
+        return nil unless alternative
+
+        message.public_send(alternative)
+      end
+
       def unwrap_field(descriptor, field)
         name = field.name
         presence_method = (field.label == :repeated) ? nil : :"has_#{name}?"
