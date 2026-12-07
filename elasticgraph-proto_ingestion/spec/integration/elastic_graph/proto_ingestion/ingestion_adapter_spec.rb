@@ -46,22 +46,28 @@ module ElasticGraph
           expect(failure_for(event)).to eq "Malformed Widget record. record.cost_currency_primary_continent must be non-blank to route the record."
         end
 
-        it "rejects a `Date` rollover timestamp that is not a valid date" do
+        it "rejects a `Date` rollover timestamp that is not a valid date even when record validation is sampled out" do
           event = @publisher.round_trip(build_upsert_event(:team, formed_on: "2024-02-30"))
 
-          expect(failure_for(event)).to eq "Malformed Team record. record.formed_on must be a valid date to select a rollover index."
+          expect(sampled_out_failure_for(event)).to eq "Malformed Team record. record.formed_on is not a valid Date."
         end
       end
 
-      context "with a schema covering each kind of record the adapter rejects" do
+      context "with a schema covering each kind of protobuf field" do
         # Defining the schema dominates each example's run time, and examples only read it, so we define it once.
         before(:context) do
           @schema_artifacts = generate_schema_artifacts(extension_modules: [SchemaDefinition::APIExtension]) do |schema|
             schema.proto_schema_artifacts package_name: "elasticgraph"
+            schema.enum_type("State") { |type| type.values "ACTIVE", "onHold" }
+            schema.scalar_type("Duration") do |type|
+              type.mapping type: "keyword"
+              type.protobuf type: "google.protobuf.Duration", import: "google/protobuf/duration.proto"
+            end
 
             schema.object_type("Box") do |type|
               type.field "id", "ID!"
               type.field "width", "Int", name_in_index: "private_width"
+              type.field "visits", "JsonSafeLong"
             end
 
             schema.object_type("Sphere") do |type|
@@ -78,7 +84,18 @@ module ElasticGraph
             schema.object_type "Product" do |type|
               type.field "id", "ID!"
               type.field "name", "String!", name_in_index: "private_name"
+              type.field "visits", "JsonSafeLong"
+              type.field "visit_matrix", "[[JsonSafeLong]]"
+              type.field "ratio", "Float"
+              type.field "released", "Date"
+              type.field "at", "DateTime"
+              type.field "duration", "Duration"
+              type.field "local_time", "LocalTime"
+              type.field "zone", "TimeZone"
+              type.field "state", "State"
+              type.field "states", "[State]"
               type.field "shape", "Shape"
+              type.field "payload", "Untyped"
               type.field "attachment", "Attachment"
               type.index "products"
             end
@@ -90,7 +107,7 @@ module ElasticGraph
           result = indexer.operation_factory.build(publish({"name" => "p"}))
 
           expect(result.failed_event_error).to be_nil
-          expect(result.operations.map(&:prepared_record)).to eq([{"id" => "p1", "private_name" => "p"}])
+          expect(result.operations.map(&:prepared_record)).to eq([{"id" => "p1", "private_name" => "p", "states" => [], "visit_matrix" => []}])
         end
 
         it "does not mutate the published record" do
@@ -99,6 +116,78 @@ module ElasticGraph
           indexer.operation_factory.build(event)
 
           expect(event.record.id).to eq("")
+        end
+
+        it "accepts a record that omits a non-null field, since protobuf events carry no publisher schema version" do
+          expect(failure_for(publish)).to be_nil
+        end
+
+        it "accepts the zero (unspecified) enum value" do
+          expect(failure_for(publish { |record| record.state = :STATE_UNSPECIFIED })).to be_nil
+        end
+
+        it "accepts an abstract-typed field that has no concrete subtype set" do
+          event = publish { |record| record.shape = record.class.descriptor.lookup("shape").subtype.msgclass.new }
+
+          expect(failure_for(event)).to be_nil
+        end
+
+        it "accepts valid values for each validated scalar" do
+          event = publish({
+            "visits" => 2**53 - 1,
+            "visit_matrix" => [[-(2**53 - 1), 2], []],
+            "ratio" => 0.5,
+            "released" => "2024-02-29",
+            "at" => "2024-02-29T12:34:56.123Z",
+            "duration" => "30.5s",
+            "local_time" => "12:34:56",
+            "zone" => "America/Chicago",
+            "shape" => {"__typename" => "Box", "visits" => 42},
+            "payload" => {"nested" => [false, nil, 7]},
+            "attachment" => {"label" => "ok"}
+          })
+
+          expect(failure_for(event)).to be_nil
+        end
+
+        {
+          "a `JsonSafeLong` above its range" => [{"visits" => 2**53}, "record.visits"],
+          "a `JsonSafeLong` below its range" => [{"visits" => -(2**53)}, "record.visits"],
+          "a `JsonSafeLong` in a nested list" => [{"visit_matrix" => [[1], [2**53]]}, "record.visit_matrix[1][0]"],
+          "a `JsonSafeLong` in an abstract-typed field" => [{"shape" => {"__typename" => "Box", "visits" => 2**53}}, "record.shape.visits"],
+          "an impossible `Date`" => [{"released" => "2023-02-29"}, "record.released"],
+          "a malformed `Date` with trailing characters" => [{"released" => "2024-02-29 extra"}, "record.released"],
+          "an invalid `LocalTime`" => [{"local_time" => "25:00:00"}, "record.local_time"],
+          "an unknown `TimeZone`" => [{"zone" => "Invalid/Zone"}, "record.zone"],
+          "an invalid `Untyped` value" => [->(record) { record.payload = "invalid json" }, "record.payload"],
+          "an infinite `Float`" => [->(record) { record.ratio = ::Float::INFINITY }, "record.ratio"],
+          "a NaN `Float`" => [->(record) { record.ratio = ::Float::NAN }, "record.ratio"],
+          "a `DateTime` before year 1" => [->(record) { record.at = timestamp(seconds: -62_135_596_801) }, "record.at"],
+          "a `DateTime` after year 9999" => [->(record) { record.at = timestamp(seconds: 253_402_300_800) }, "record.at"],
+          "a `DateTime` with negative nanos" => [->(record) { record.at = timestamp(nanos: -1) }, "record.at"],
+          "a `DateTime` with nanos of a full second" => [->(record) { record.at = timestamp(nanos: 1_000_000_000) }, "record.at"]
+        }.each do |description, (record_or_mutation, path)|
+          it "rejects #{description}" do
+            event = record_or_mutation.is_a?(::Hash) ? publish(record_or_mutation) : publish { |record| instance_exec(record, &record_or_mutation) }
+
+            expect(failure_for(event)).to include("Malformed Product record.", path)
+          end
+        end
+
+        it "checks scalar formats even when record validation is sampled out" do
+          expect(sampled_out_failure_for(publish({"released" => "invalid"}))).to include("record.released is not a valid Date.")
+        end
+
+        it "rejects an unknown singular enum value even when record validation is sampled out" do
+          event = publish { |record| record.state = 1729 }
+
+          expect(sampled_out_failure_for(event)).to include("record.state has an unknown enum value")
+        end
+
+        it "rejects an unknown repeated enum value even when record validation is sampled out" do
+          event = publish { |record| record.states << 1729 }
+
+          expect(sampled_out_failure_for(event)).to include("record.states[0] has an unknown enum value")
         end
 
         it "rejects a record that is not a protobuf message" do
@@ -131,6 +220,10 @@ module ElasticGraph
           event = publish({"attachment" => {"label" => "sample"}})
 
           expect(failure_for(event.with(type: "Attachment", record: event.record.attachment))).to eq "Malformed Attachment record. `Attachment` is not ingestible."
+        end
+
+        def timestamp(seconds: 0, nanos: 0)
+          publish.record.class.descriptor.lookup("at").subtype.msgclass.new(seconds: seconds, nanos: nanos)
         end
       end
 
@@ -169,6 +262,69 @@ module ElasticGraph
           event = publish({"stamp" => {"__typename" => "Stamped"}}, type: "Item")
 
           expect(failure_for(event)).to eq "Malformed Item record. record.stamp.at is required to select a rollover index."
+        end
+      end
+
+      context "when `DateTime` is overridden to `string`" do
+        before(:context) do
+          @schema_artifacts = generate_schema_artifacts(extension_modules: [SchemaDefinition::APIExtension]) do |schema|
+            schema.on_built_in_types do |type|
+              type.protobuf type: "string" if type.name == "DateTime"
+            end
+
+            schema.object_type "Item" do |type|
+              type.field "id", "ID!"
+              type.field "at", "DateTime"
+              type.index "items"
+            end
+          end
+          @publisher = SpecSupport::ProtoPublisher.new(@schema_artifacts)
+        end
+
+        ["2024-02-29T12:34:56Z", "2024-02-29T06:34:56.123456-06:00", "2016-12-31T23:59:60Z"].each do |value|
+          it "accepts the `DateTime` string #{value.inspect}" do
+            expect(failure_for(publish({"at" => value}, type: "Item"))).to be_nil
+          end
+        end
+
+        [
+          "not-a-timestamp", "2023-02-29T12:00:00Z", "2024-02-29T24:00:00Z", "2024-02-29T12:60:00Z",
+          "2024-02-29T12:00:61Z", "2024-02-29T12:00:00+25:00", "2024-02-29T12:00:00+01:60"
+        ].each do |value|
+          it "rejects the `DateTime` string #{value.inspect}" do
+            expect(failure_for(publish({"at" => value}, type: "Item"))).to include("record.at is not a valid DateTime")
+          end
+        end
+      end
+
+      context "with a custom scalar that registers a protobuf validator" do
+        before(:context) do
+          @schema_artifacts = generate_schema_artifacts(extension_modules: [SchemaDefinition::APIExtension]) do |schema|
+            schema.scalar_type "PhoneNumber" do |type|
+              type.mapping type: "keyword"
+              type.protobuf type: "string"
+              type.validate_protobuf_with "ExampleProtobufValidators::PhoneNumber", defined_at: "support/example_protobuf_validators"
+            end
+
+            schema.object_type "Item" do |type|
+              type.field "id", "ID!"
+              type.field "phone", "PhoneNumber"
+              type.index "items"
+            end
+          end
+          @publisher = SpecSupport::ProtoPublisher.new(@schema_artifacts)
+        end
+
+        it "accepts a value that the scalar's validator accepts" do
+          expect(failure_for(publish({"phone" => "+1 555 0100"}, type: "Item"))).to be_nil
+        end
+
+        it "rejects a value that the scalar's validator rejects" do
+          expect(failure_for(publish({"phone" => "call me"}, type: "Item"))).to include("record.phone is not a valid PhoneNumber.")
+        end
+
+        it "runs the scalar's validator even when record validation is sampled out" do
+          expect(sampled_out_failure_for(publish({"phone" => "call me"}, type: "Item"))).to include("record.phone is not a valid PhoneNumber.")
         end
       end
 
@@ -215,12 +371,41 @@ module ElasticGraph
         end
       end
 
-      # Publishes `record` through real protobuf encoding.
+      context "with a renamed built-in scalar, a `camelCase` field, and a field named `value`" do
+        before(:context) do
+          @schema_artifacts = generate_schema_artifacts(
+            extension_modules: [SchemaDefinition::APIExtension],
+            type_name_overrides: {"JsonSafeLong" => "SafeLong"}
+          ) do |schema|
+            schema.object_type "Reading" do |type|
+              type.field "id", "ID!"
+              type.field "value", "JsonSafeLong"
+              type.field "recordedOn", "Date"
+              type.index "readings"
+            end
+          end
+          @publisher = SpecSupport::ProtoPublisher.new(@schema_artifacts)
+        end
+
+        it "reports the overridden GraphQL scalar name on a field named `value`" do
+          expect(failure_for(publish({"value" => 2**53}, type: "Reading"))).to include("record.value is not a valid SafeLong")
+        end
+
+        it "validates `camelCase` fields using their protobuf field presence method" do
+          expect(failure_for(publish({"recordedOn" => "2023-02-29"}, type: "Reading"))).to include("record.recordedOn is not a valid Date")
+          expect(failure_for(publish({}, type: "Reading"))).to be_nil
+        end
+      end
+
+      # Publishes `record` through real protobuf encoding, yielding the decoded native message for adjustments
+      # that the publisher cannot express (such as values outside a scalar's valid range).
       def publish(record = {}, type: "Product")
-        @publisher.round_trip(Indexer::Event.new(
+        event = @publisher.round_trip(Indexer::Event.new(
           op: "upsert", type: type, id: "p1", version: 1,
           record: record, schema_version: nil, ingestion_format: "proto"
         ))
+        yield event.record if block_given?
+        event
       end
 
       def failure_for(event)

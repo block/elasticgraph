@@ -3,6 +3,7 @@ module ElasticGraph
     PROTO_SCHEMA_FILE: ::String
     PROTO_FIELD_NUMBERS_FILE: ::String
     BUILT_IN_SCALAR_PROTO_OPTIONS_BY_NAME: ::Hash[::String, {type: ::String, ?import: ::String, ?field_comment: ::String}]
+    BUILT_IN_SCALAR_VALIDATORS_BY_NAME_AND_PROTO_TYPE: ::Hash[::String, ::Hash[::String, ::String]]
     DEFAULT_SCALARS_BY_PROTO_TYPE: ::Hash[::String, ::String]
   end
 end

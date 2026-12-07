@@ -1,0 +1,41 @@
+module ElasticGraph
+  module ProtoIngestion
+    module ScalarValidators
+      class JsonSafeLong
+        def self.valid?: (::Integer) -> bool
+      end
+
+      class Float
+        def self.valid?: (::Float) -> bool
+      end
+
+      class Date
+        REGEX: ::Regexp
+        def self.valid?: (::String) -> bool
+      end
+
+      class Timestamp
+        SECONDS_RANGE: ::Range[::Integer]
+        NANOS_RANGE: ::Range[::Integer]
+        def self.valid?: (untyped) -> bool
+      end
+
+      class DateTimeString
+        REGEX: ::Regexp
+        def self.valid?: (::String) -> bool
+      end
+
+      class LocalTime
+        def self.valid?: (::String) -> bool
+      end
+
+      class TimeZone
+        def self.valid?: (::String) -> bool
+      end
+
+      class Untyped
+        def self.valid?: (::String) -> bool
+      end
+    end
+  end
+end

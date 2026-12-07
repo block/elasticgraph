@@ -32,6 +32,19 @@ module ElasticGraph
       "Untyped" => {type: "string"}
     }.freeze # : ::Hash[::String, {type: ::String, ?import: ::String, ?field_comment: ::String}]
 
+    # The `ScalarValidators` class that each built-in scalar uses by default, by scalar name and protobuf type.
+    # A validator checks values of one protobuf type, so a scalar overridden to another protobuf type gets
+    # that type's validator, or none.
+    BUILT_IN_SCALAR_VALIDATORS_BY_NAME_AND_PROTO_TYPE = {
+      "Date" => {"string" => "Date"},
+      "DateTime" => {"google.protobuf.Timestamp" => "Timestamp", "string" => "DateTimeString"},
+      "Float" => {"double" => "Float"},
+      "JsonSafeLong" => {"int64" => "JsonSafeLong"},
+      "LocalTime" => {"string" => "LocalTime"},
+      "TimeZone" => {"string" => "TimeZone"},
+      "Untyped" => {"string" => "Untyped"}
+    }.freeze # : ::Hash[::String, ::Hash[::String, ::String]]
+
     # The default ElasticGraph scalar for each protobuf type. Several built-in scalars share
     # a protobuf type, so select its default scalar before inverting the mapping.
     DEFAULT_SCALARS_BY_PROTO_TYPE = BUILT_IN_SCALAR_PROTO_OPTIONS_BY_NAME
