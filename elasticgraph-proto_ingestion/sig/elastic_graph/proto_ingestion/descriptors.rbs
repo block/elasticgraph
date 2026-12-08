@@ -1,0 +1,35 @@
+module ElasticGraph
+  module ProtoIngestion
+    class Descriptors
+      class UnwrappedField < ::Data
+        attr_reader name: ::String
+        attr_reader presence_method: ::Symbol?
+        attr_reader list_depth: ::Integer
+        attr_reader leaf: ::Google::Protobuf::FieldDescriptor
+
+        def self.new: (
+          name: ::String,
+          presence_method: ::Symbol?,
+          list_depth: ::Integer,
+          leaf: ::Google::Protobuf::FieldDescriptor
+        ) -> UnwrappedField
+      end
+
+      class ScalarInfo < ::Data
+        attr_reader type_name: ::String
+        attr_reader scalar: ::String
+
+        def self.new: (type_name: ::String, scalar: ::String) -> ScalarInfo
+      end
+
+      @metadata: RuntimeMetadata::Schema
+      @package_prefix: ::String
+
+      def initialize: (RuntimeMetadata::Schema) -> void
+      def type_name: (::Google::Protobuf::Descriptor | ::Google::Protobuf::EnumDescriptor) -> ::String
+      def scalar_message?: (::Google::Protobuf::Descriptor, RuntimeMetadata::Field?) -> bool
+      def unwrap_field: (::Google::Protobuf::Descriptor, ::Google::Protobuf::FieldDescriptor) -> UnwrappedField
+      def scalar_info: (::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?) -> ScalarInfo
+    end
+  end
+end

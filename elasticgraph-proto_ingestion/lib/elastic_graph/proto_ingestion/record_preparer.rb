@@ -9,6 +9,7 @@
 require "elastic_graph/constants"
 require "elastic_graph/indexer/indexing_preparers/date_time"
 require "elastic_graph/proto_ingestion"
+require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "elastic_graph/support/thread_safe_cache"
@@ -24,6 +25,7 @@ module ElasticGraph
     class RecordPreparer
       def initialize(schema_artifacts)
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
+        @descriptors = Descriptors.new(@metadata)
         @scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
         @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
         @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
@@ -116,7 +118,7 @@ module ElasticGraph
           return AbstractType.new(types_by_alternative)
         end
 
-        name = type_name_for(descriptor)
+        name = @descriptors.type_name(descriptor)
         overrides = @metadata.types_by_name[name]&.fields_by_name || {}
         fields = descriptor.map do |entry|
           field = entry # : ::Google::Protobuf::FieldDescriptor
@@ -127,21 +129,9 @@ module ElasticGraph
       end
 
       def build_field(descriptor, field, field_meta)
-        name = field.name
-        name_in_index = field_meta&.name_in_index || name
-        presence_method = (field.label == :repeated) ? nil : :"has_#{name}?"
-
-        list_depth = 0
-        leaf = field
-        while leaf.label == :repeated
-          list_depth += 1
-          break unless leaf.type == :message
-
-          wrapper = leaf.subtype # : ::Google::Protobuf::Descriptor
-          break unless wrapper.name.start_with?("#{descriptor.name}.")
-
-          leaf = wrapper.lookup(ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME) # : ::Google::Protobuf::FieldDescriptor
-        end
+        info = @descriptors.unwrap_field(descriptor, field)
+        name_in_index = field_meta&.name_in_index || info.name
+        leaf = info.leaf
 
         case leaf.type
         when :enum
@@ -151,21 +141,21 @@ module ElasticGraph
           leaf_preparer = ->(value) { enum_values.fetch(value) }
         when :message
           message_descriptor = leaf.subtype # : ::Google::Protobuf::Descriptor
-          if message_descriptor.name.start_with?("#{@metadata.package_name}.")
-            child_type = resolve_type(message_descriptor)
+          if @descriptors.scalar_message?(message_descriptor, field_meta)
+            leaf_preparer = build_scalar_preparer(leaf, field_meta)
           else
-            leaf_preparer = build_scalar_preparer(leaf, field_meta, message_descriptor: message_descriptor)
+            child_type = resolve_type(message_descriptor)
           end
         else
           leaf_preparer = build_scalar_preparer(leaf, field_meta)
         end
 
-        Field.new(name, name_in_index, presence_method, list_depth, leaf_preparer, child_type)
+        Field.new(info.name, name_in_index, info.presence_method, info.list_depth, leaf_preparer, child_type)
       end
 
       def build_enum(descriptor)
         @enums.fetch_or_store(descriptor) do
-          name = type_name_for(descriptor)
+          name = @descriptors.type_name(descriptor)
           overrides = @metadata.types_by_name[name]&.non_standard_enum_values_by_name || {}
           entries = descriptor.to_h
           prefix = ProtoConversions.enum_value_prefix(name)
@@ -177,31 +167,25 @@ module ElasticGraph
         end
       end
 
-      def build_scalar_preparer(leaf_field, field_meta, message_descriptor: nil)
-        if (type_name = field_meta&.type)
-          scalar = @metadata.types_by_name.fetch(type_name).scalar
-        end
+      def build_scalar_preparer(leaf_field, field_meta)
+        scalar_info = @descriptors.scalar_info(leaf_field, field_meta)
+        preparer = @scalar_types_by_name.fetch(scalar_info.type_name).load_indexing_preparer.extension_class # : singleton(SchemaArtifacts::RuntimeMetadata::ScalarIndexingPreparerInterface)
 
-        proto_type = message_descriptor ? message_descriptor.name : leaf_field.type.to_s
-        type_name ||= DEFAULT_SCALARS_BY_PROTO_TYPE.fetch(proto_type)
-        preparer = @scalar_types_by_name.fetch(type_name).load_indexing_preparer.extension_class # : singleton(SchemaArtifacts::RuntimeMetadata::ScalarIndexingPreparerInterface)
-
-        if message_descriptor&.name == "google.protobuf.Timestamp" && preparer == Indexer::IndexingPreparers::DateTime
-          # Produces what `IndexingPreparers::DateTime` would, without formatting and then re-parsing an ISO 8601 string.
-          ->(value) { ::Time.at(value.seconds, value.nanos, :nsec, in: "UTC").iso8601(DATE_TIME_PRECISION) }
-        elsif message_descriptor
-          # Message scalars (such as `google.protobuf.Duration`) are prepared from their protobuf JSON form.
-          # `emit_defaults` keeps zero-valued fields, which the canonical form omits.
-          ->(value) { preparer.prepare_for_indexing(::JSON.parse(::Google::Protobuf.encode_json(value, emit_defaults: true))) }
-        elsif scalar == "Untyped"
+        if leaf_field.type == :message
+          message_descriptor = leaf_field.subtype # : ::Google::Protobuf::Descriptor
+          if message_descriptor.name == "google.protobuf.Timestamp" && preparer == Indexer::IndexingPreparers::DateTime
+            # Produces what `IndexingPreparers::DateTime` would, without formatting and then re-parsing an ISO 8601 string.
+            ->(value) { ::Time.at(value.seconds, value.nanos, :nsec, in: "UTC").iso8601(DATE_TIME_PRECISION) }
+          else
+            # Message scalars (such as `google.protobuf.Duration`) are prepared from their protobuf JSON form.
+            # `emit_defaults` keeps zero-valued fields, which the canonical form omits.
+            ->(value) { preparer.prepare_for_indexing(::JSON.parse(::Google::Protobuf.encode_json(value, emit_defaults: true))) }
+          end
+        elsif scalar_info.scalar == "Untyped"
           ->(value) { preparer.prepare_for_indexing(::JSON.parse(value)) }
         else
           ->(value) { preparer.prepare_for_indexing(value) }
         end
-      end
-
-      def type_name_for(descriptor)
-        descriptor.name.delete_prefix("#{@metadata.package_name}.")
       end
     end
   end
