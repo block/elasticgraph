@@ -9,7 +9,6 @@ workflows:
         - 'docker/build-push-action@v7.4.0'
         - 'docker/login-action@v4.7.0'
         - 'docker/setup-buildx-action@v4.4.1'
-        - 'github/gh-actions-lock@verify/v0.5.1'
         - 'kengotoda/actions-setup-docker-compose@v1.2.11'
         - 'ruby/setup-ruby@v1.335.0'
         - 'step-security/harden-runner@v2.22.3'
@@ -47,6 +46,9 @@ workflows:
         - 'actions/create-github-app-token@v3.4.0'
         - 'ruby/setup-ruby@v1.335.0'
         - 'step-security/harden-runner@v2.22.3'
+    '.github/workflows/verify-actions-lock.yml':
+        - 'actions/checkout@v7.0.1'
+        - 'github/gh-actions-lock@verify/v0.5.1'
 dependencies:
     'actions/checkout@v7.0.1':
         ref: 'v7.0.1'
