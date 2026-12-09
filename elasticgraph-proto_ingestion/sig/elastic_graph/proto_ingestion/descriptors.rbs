@@ -29,7 +29,7 @@ module ElasticGraph
       def type_name: (::Google::Protobuf::Descriptor | ::Google::Protobuf::EnumDescriptor) -> ::String
       def scalar_message?: (::Google::Protobuf::Descriptor, RuntimeMetadata::Field?) -> bool
       def abstract?: (::Google::Protobuf::Descriptor) -> bool
-      def unwrap_abstract: (untyped) -> untyped
+      def unwrap_abstract: (::Google::Protobuf::MessageExts) -> ::Google::Protobuf::MessageExts?
       def unwrap_field: (::Google::Protobuf::Descriptor, ::Google::Protobuf::FieldDescriptor) -> UnwrappedField
       def scalar_info: (::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?) -> ScalarInfo
     end
