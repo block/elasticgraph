@@ -55,7 +55,7 @@ module ElasticGraph
         return invalid("record", "`#{type}` is not ingestible.") unless update_targets
 
         record = record.dup
-        record.id = event.id
+        record["id"] = event.id
         if (error = rollover_error_for(update_targets, record))
           return invalid("#{event.type} record", error)
         end
