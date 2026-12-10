@@ -91,10 +91,11 @@ The schema extension registers a `proto` ingestion adapter with the indexer. It 
 and a native protobuf message as `record`, decoded with descriptors from the same schema dump.
 Decoding the transport payload into those events is up to the caller.
 
-The adapter prepares records for indexing:
+The adapter validates records against ElasticGraph scalar constraints and prepares them for indexing:
 
 - Optional fields keep explicit zero, `false`, and empty-string values. An absent repeated field is an empty list.
 - GraphQL non-null fields are not enforced, since protobuf events carry no publisher schema version.
+- `JsonSafeLong` ranges and enum values are checked even when record validation is sampled out.
 - Rollover timestamps are required when an event targets a rollover index.
 
 ## Schema Definition API

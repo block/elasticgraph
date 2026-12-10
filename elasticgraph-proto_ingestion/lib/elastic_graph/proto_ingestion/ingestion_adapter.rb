@@ -11,6 +11,7 @@ require "elastic_graph/indexer/ingestion_adapter"
 require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/proto_conversions"
 require "elastic_graph/proto_ingestion/record_preparer"
+require "elastic_graph/proto_ingestion/record_validator"
 require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "google/protobuf"
 
@@ -28,6 +29,7 @@ module ElasticGraph
         @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
         @descriptors = Descriptors.new(@metadata)
         @record_preparer = RecordPreparer.new(schema_artifacts)
+        @validator = RecordValidator.new(@metadata)
         @update_targets_by_type = schema_artifacts.runtime_metadata.object_types_by_name
           .transform_values(&:update_targets)
           .reject { |_, targets| targets.empty? }
@@ -35,6 +37,7 @@ module ElasticGraph
 
       # Validates the native protobuf record and prepares the event for the shared indexing pipeline.
       # @param event [Indexer::Event] a protobuf indexing event with a validated envelope
+      # @param skip_record_validation [Boolean] whether to omit semantic record validation
       # @return [Indexer::IngestionAdapter::ValidationResult] validation and normalized event
       def validate_event(event, skip_record_validation: false)
         record = event.record
@@ -53,6 +56,10 @@ module ElasticGraph
 
         update_targets = @update_targets_by_type[type]
         return invalid("record", "`#{type}` is not ingestible.") unless update_targets
+
+        if (error = @validator.error_for(record, wire_contract_only: skip_record_validation))
+          return invalid("#{event.type} record", error)
+        end
 
         record = record.dup
         record["id"] = event.id
