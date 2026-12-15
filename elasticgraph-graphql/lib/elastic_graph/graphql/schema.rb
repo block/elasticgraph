@@ -10,6 +10,7 @@ require "graphql"
 require "elastic_graph/constants"
 require "elastic_graph/errors"
 require "elastic_graph/graphql/query_context"
+require "elastic_graph/graphql/schema/arguments"
 require "elastic_graph/graphql/schema/field"
 require "elastic_graph/graphql/schema/type"
 require "elastic_graph/support/thread_safe_cache"
@@ -133,6 +134,14 @@ module ElasticGraph
         type_named(type_name).field_named(field_name)
       end
 
+      # Returns the precomputed `{ keyword => Arguments::ArgInfo }` map for `args_owner`,
+      # or `nil` when `args_owner` does not define GraphQL arguments.
+      #
+      # @private
+      def argument_infos_for(args_owner)
+        @argument_infos_by_owner[args_owner]
+      end
+
       def enum_value_named(type_name, enum_value_name)
         type_named(type_name).enum_value_named(enum_value_name)
       end
@@ -184,7 +193,9 @@ module ElasticGraph
       end
 
       def build_types_by_name
-        graphql_schema.types(visibility_profile: :boot).transform_values do |graphql_type|
+        graphql_types_by_name = graphql_schema.types(visibility_profile: :boot)
+        @argument_infos_by_owner = Arguments.build_argument_infos_by_owner(graphql_types_by_name.values)
+        graphql_types_by_name.transform_values do |graphql_type|
           type_from(graphql_type)
         end
       end

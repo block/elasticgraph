@@ -38,6 +38,7 @@ module ElasticGraph
           @resolver = runtime_metadata&.resolver
           @name_in_index = runtime_metadata&.name_in_index || name
           @object_grouping_leaf_type_name = runtime_metadata&.object_grouping_leaf_type_name
+          @argument_infos = schema.argument_infos_for(@graphql_field)
           @graphql_field.extras([:lookahead]) if resolvers_needing_lookahead.include?(@resolver&.name)
         end
 
@@ -80,7 +81,9 @@ module ElasticGraph
         end
 
         def args_to_schema_form(args)
-          Arguments.to_schema_form(args, @graphql_field)
+          return Arguments::EMPTY_HASH if args.empty?
+
+          Arguments.to_schema_form(args, name, @argument_infos)
         end
 
         # Returns a list of field names that are required from the datastore in order

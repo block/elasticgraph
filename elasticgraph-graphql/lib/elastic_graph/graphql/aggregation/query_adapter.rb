@@ -248,7 +248,7 @@ module ElasticGraph
         # without treating the selected tile properties as additional grouping dimensions.
         def geo_tile_groupings_from(field_path:, node:)
           get_children_nodes(node).map do |child_node|
-            args = Schema::Arguments.to_schema_form(child_node.arguments, child_node.field)
+            args = field_from_node(child_node).args_to_schema_form(child_node.arguments)
             zoom_level = args.fetch(element_names.zoom_level)
             unless GEO_TILE_ZOOM_LEVELS.cover?(zoom_level)
               raise ::GraphQL::ExecutionError, "`#{element_names.zoom_level}` must be between #{GEO_TILE_ZOOM_LEVELS.min} and #{GEO_TILE_ZOOM_LEVELS.max}, but is #{zoom_level}."
@@ -269,7 +269,7 @@ module ElasticGraph
         # Returns an array of `...Grouping`, one for each child node (`as_date_time`, `as_date`, etc).
         def date_time_groupings_from(field_path:, node:)
           get_children_nodes(node).map do |child_node|
-            schema_args = Schema::Arguments.to_schema_form(child_node.arguments, child_node.field)
+            schema_args = field_from_node(child_node).args_to_schema_form(child_node.arguments)
             # Because `DateGroupedBy` doesn't have a `timeZone` argument, and we want to reuse the same
             # script for both `Date` and `DateTime`, we fall back to "UTC" here.
             time_zone = schema_args[element_names.time_zone] || "UTC"

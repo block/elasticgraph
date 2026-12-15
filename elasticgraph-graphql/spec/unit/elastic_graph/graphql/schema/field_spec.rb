@@ -358,6 +358,10 @@ module ElasticGraph
             })
           end
 
+          it "returns `Arguments::EMPTY_HASH` when given an empty args hash" do
+            expect(field.args_to_schema_form({})).to be(Arguments::EMPTY_HASH)
+          end
+
           it "throws a clear error when it cannot find a matching argument definition" do
             expect {
               field.args_to_schema_form({some_other_field: 17})
