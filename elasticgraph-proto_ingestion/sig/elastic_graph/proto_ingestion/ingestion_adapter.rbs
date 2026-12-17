@@ -3,6 +3,9 @@ module ElasticGraph
     class IngestionAdapter
       include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
       ValidationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::ValidationResult)
+      NON_WHITE_SPACE_REGEX: ::Regexp
+      DATE_REGEX: ::Regexp
+      TIMESTAMP_CHECKS_BY_SCALAR: ::Hash[::String, ^(untyped) -> boolish]
 
       @metadata: RuntimeMetadata::Schema
       @descriptors: Descriptors
@@ -13,9 +16,29 @@ module ElasticGraph
 
       private
 
-      def rollover_error_for: (::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget], untyped) -> ::String?
-      def resolve_path: (untyped, ::String) -> [::Array[::String], ::Array[untyped]]
-      def invalid: (::String, ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::ValidationResult
+      class ResolvedPath < ::Data
+        attr_reader public_path: ::Array[::String]
+        # Scalars as well as messages.
+        attr_reader values: ::Array[untyped]
+        attr_reader leaf_field: ::Google::Protobuf::FieldDescriptor
+        attr_reader leaf_field_meta: RuntimeMetadata::Field?
+
+        def self.new: (
+          public_path: ::Array[::String],
+          values: ::Array[untyped],
+          leaf_field: ::Google::Protobuf::FieldDescriptor?,
+          leaf_field_meta: RuntimeMetadata::Field?
+        ) -> ResolvedPath
+      end
+
+      def update_target_error_for: (SchemaArtifacts::RuntimeMetadata::UpdateTarget, ::Google::Protobuf::MessageExts) -> ::String?
+      def routing_error_for: (::Google::Protobuf::MessageExts, ::String?) -> ::String?
+      def rollover_error_for: (::Google::Protobuf::MessageExts, ::String?) -> ::String?
+      def resolve_path: (::Google::Protobuf::MessageExts, ::String) -> ResolvedPath
+      def field_for: (::Google::Protobuf::Descriptor, ::String) -> [::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?]?
+      def values_at: (::Google::Protobuf::MessageExts, ::String) -> ::Array[untyped]
+      def concrete: (::Google::Protobuf::MessageExts) -> ::Google::Protobuf::MessageExts?
+      def invalid: (::ElasticGraph::Indexer::Event[untyped], ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::ValidationResult
       def raise: (*untyped) -> bot
     end
   end

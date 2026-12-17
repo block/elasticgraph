@@ -38,15 +38,25 @@ module ElasticGraph
         !field_meta&.type.nil? || DEFAULT_SCALARS_BY_PROTO_TYPE.key?(message_descriptor.name)
       end
 
+      # Returns whether `descriptor` is the message for a union or interface type.
       def abstract?(descriptor)
         !descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME).nil?
       end
 
+      # Returns the concrete subtype message that an abstract-typed `message` selects, or `nil` when it selects none.
       def unwrap_abstract(message)
         alternative = message.public_send(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
         return nil unless alternative
 
         message.public_send(alternative)
+      end
+
+      # Returns the descriptors of the concrete types that a message of `descriptor` can hold.
+      def concrete_descriptors(descriptor)
+        oneof = descriptor.lookup_oneof(ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME)
+        return [descriptor] unless oneof
+
+        oneof.map { |field| field.subtype } # : ::Array[::Google::Protobuf::Descriptor]
       end
 
       def unwrap_field(descriptor, field)

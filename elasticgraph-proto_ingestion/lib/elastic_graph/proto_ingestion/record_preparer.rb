@@ -9,9 +9,7 @@
 require "elastic_graph/constants"
 require "elastic_graph/indexer/indexing_preparers/date_time"
 require "elastic_graph/proto_ingestion"
-require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/proto_conversions"
-require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "elastic_graph/support/thread_safe_cache"
 require "google/protobuf"
 require "json"
@@ -23,10 +21,10 @@ module ElasticGraph
     # facts that descriptors cannot express.
     # @private
     class RecordPreparer
-      def initialize(schema_artifacts)
-        @metadata = RuntimeMetadata::Schema.from_schema_artifacts(schema_artifacts)
-        @descriptors = Descriptors.new(@metadata)
-        @scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
+      def initialize(metadata:, descriptors:, scalar_types_by_name:)
+        @metadata = metadata
+        @descriptors = descriptors
+        @scalar_types_by_name = scalar_types_by_name
         @types = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Class, typePlan]
         @enums = Support::ThreadSafeCache.new # : Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
       end

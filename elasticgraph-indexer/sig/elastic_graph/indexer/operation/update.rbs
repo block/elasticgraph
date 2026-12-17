@@ -53,6 +53,8 @@ module ElasticGraph
           conflict_retries: ::Integer
         ) -> ::Array[Update]
 
+        def self.doc_ids_from: (::Array[untyped]) -> ::Array[untyped]
+
         private
 
         def metadata: () -> ::Hash[::Symbol, untyped]
