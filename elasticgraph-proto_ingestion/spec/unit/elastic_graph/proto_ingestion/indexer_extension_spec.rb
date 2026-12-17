@@ -50,6 +50,16 @@ module ElasticGraph
           "custom" => custom_adapter
         )
       end
+
+      it "adds the protobuf adapter to an explicitly injected ingestion adapter registry" do
+        adapters = {"custom" => ::Object.new}
+        indexer = build_indexer(schema_artifacts: @schema_artifacts, ingestion_adapters_by_format: adapters)
+
+        expect(indexer.ingestion_adapters_by_format).to match(
+          "proto" => an_instance_of(IngestionAdapter),
+          "custom" => adapters.fetch("custom")
+        )
+      end
     end
   end
 end

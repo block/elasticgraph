@@ -8,7 +8,8 @@
 
 module ElasticGraph
   module ProtoIngestion
-    # Enables protobuf ingestion for schemas using the protobuf schema definition extension.
+    # Provides the protobuf ingestion adapter. Registered by {SchemaDefinition::APIExtension}, whose registration in
+    # runtime metadata also carries the ingestion facts that protobuf descriptors cannot express.
     module IndexerExtension
       # @return [Hash<String, Indexer::IngestionAdapter::Interface>] the installed ingestion adapters
       def ingestion_adapters_by_format

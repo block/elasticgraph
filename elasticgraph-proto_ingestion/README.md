@@ -1,8 +1,8 @@
 # ElasticGraph::ProtoIngestion
 
 An ElasticGraph extension that supports ingesting Protocol Buffer data into ElasticGraph.
-It generates Protocol Buffers schema artifacts and provides a native-record adapter for the shared indexer. It emits
-`proto3` by default and can emit `proto2`, and supports arbitrary file-level header lines (such
+It generates a Protocol Buffers schema artifact and provides an ingestion adapter for the indexer.
+The schema artifact is `proto3` by default and can be `proto2`, and supports arbitrary file-level header lines (such
 as `option` declarations).
 
 ## Dependency Diagram
@@ -84,18 +84,20 @@ end
 After running `bundle exec rake schema_artifacts:dump`, ElasticGraph will generate a `schema.proto`
 schema artifact, and will maintain a `proto_field_numbers.yaml` file alongside your schema definition.
 
-## Indexing Adapter
+## Ingestion Adapter
 
 The schema extension registers a `proto` ingestion adapter with the indexer. It accepts
 `ElasticGraph::Indexer::Event` instances with `ingestion_format: "proto"`, `schema_version: nil`,
-and a native protobuf message as `record`, decoded with descriptors from the same schema dump.
+and a protobuf message as `record`, decoded with the message types of the same `schema.proto` artifact.
 Decoding the transport payload into those events is up to the caller.
 
 The adapter prepares records for indexing:
 
 - Optional fields keep explicit zero, `false`, and empty-string values. An absent repeated field is an empty list.
-- GraphQL non-null fields are not enforced, since protobuf events carry no publisher schema version.
-- Rollover timestamps are required when an event targets a rollover index.
+- GraphQL non-null fields are not enforced. Every generated field is optional, and an event does not say which
+  schema version its publisher used, so an event from an older publisher can omit a field that is non-null today.
+- When an event updates a document, the document's routing value must be non-blank, and its rollover timestamp
+  must be present (and, for a `Date`, valid).
 
 ## Schema Definition API
 

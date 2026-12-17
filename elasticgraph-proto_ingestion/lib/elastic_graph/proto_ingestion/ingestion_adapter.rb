@@ -126,8 +126,13 @@ module ElasticGraph
       # Resolves a path of index field names against `record`. Each message along the path is read with its own
       # descriptor, so a union field can select a subtype that lacks the path's next field.
       def resolve_path(record, path)
-        initial = ResolvedPath.new(public_path: [], values: [record], leaf_field: nil, leaf_field_meta: nil)
-        path.split(".").reduce([initial, [record.class.descriptor]]) do |(resolved, descriptors), name_in_index|
+        initial = [
+          ResolvedPath.new(public_path: [], values: [record], leaf_field: nil, leaf_field_meta: nil),
+          [record.class.descriptor]
+        ] # : [ResolvedPath, ::Array[::Google::Protobuf::Descriptor]]
+
+        path.split(".").reduce(initial) do |state, name_in_index|
+          resolved, descriptors = state
           field, field_meta = descriptors.lazy.filter_map { |descriptor| field_for(descriptor, name_in_index) }.first
           messages = resolved.values.filter_map { |message| concrete(message) }
           values = messages.flat_map { |message| values_at(message, name_in_index) }
