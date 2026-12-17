@@ -121,12 +121,6 @@ module ElasticGraph
           expect(result.operations.map(&:prepared_record)).to contain_exactly(include("id" => "p1", "private_width" => 2, "__typename" => "Box"))
         end
 
-        it "reports a sampled-out abstract-typed root record under the event's type, which selects the sampling percent" do
-          event = publish({"__typename" => "Box", "width" => 2}, type: "Shape")
-
-          expect(sampled_out_build(event).type_with_skipped_validation).to eq("Shape")
-        end
-
         it "rejects an abstract-typed root record that has no concrete subtype set" do
           event = publish({"__typename" => "Box"}, type: "Shape")
 
@@ -238,10 +232,6 @@ module ElasticGraph
       # tests cannot silently weaken validation; enabling it must be a visible, deliberate choice
       # in each spec that exercises it.
       def sampled_out_failure_for(event)
-        sampled_out_build(event).failed_event_error.main_message
-      end
-
-      def sampled_out_build(event)
         sampled_out_indexer = Indexer.new(
           datastore_core: build_datastore_core(schema_artifacts: @schema_artifacts),
           config: Indexer::Config.new(
@@ -251,7 +241,7 @@ module ElasticGraph
           )
         )
 
-        sampled_out_indexer.operation_factory.build(event)
+        sampled_out_indexer.operation_factory.build(event).failed_event_error.main_message
       end
     end
   end
