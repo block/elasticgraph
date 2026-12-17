@@ -8,6 +8,7 @@
 
 require "elastic_graph/proto_ingestion/indexer_extension"
 require "elastic_graph/spec_support/proto_publisher"
+require "elastic_graph/support/casing"
 
 module ElasticGraph
   module ProtoIngestion
@@ -15,9 +16,19 @@ module ElasticGraph
       let(:indexer) { build_indexer(schema_artifacts: stock_schema_artifacts) }
       let(:publisher) { SpecSupport::ProtoPublisher.new(stock_schema_artifacts) }
 
-      %i[component widget team address electrical_part mechanical_part].each do |factory|
-        it "builds the same datastore operations for a #{factory} published as JSON or protobuf" do
-          event = build_upsert_event(factory)
+      # Every stock type that events can update, so that a new stock type gets a parity check.
+      ingestible_types = CommonSpecHelpers.stock_schema_artifacts.runtime_metadata.object_types_by_name
+        .reject { |_, type| type.update_targets.empty? }
+        .keys.sort
+
+      # `WidgetCurrency` is only derived from `Widget` events, so no factory publishes it.
+      it "has a factory for every ingestible stock type except those that only derived indexing updates" do
+        expect(ingestible_types.reject { |type| ::FactoryBot.factories.registered?(Support::Casing.to_snake(Support::Casing.uncapitalize(type))) }).to eq(["WidgetCurrency"])
+      end
+
+      (ingestible_types - ["WidgetCurrency"]).each do |type|
+        it "builds the same datastore operations for a #{type} published as JSON or protobuf" do
+          event = build_upsert_event(Support::Casing.to_snake(Support::Casing.uncapitalize(type)).to_sym)
           json = indexer.operation_factory.build(event)
           proto = indexer.operation_factory.build(publisher.round_trip(event))
 
