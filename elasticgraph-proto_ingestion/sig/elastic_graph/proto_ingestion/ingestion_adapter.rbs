@@ -4,12 +4,12 @@ module ElasticGraph
       include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
       ValidationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::ValidationResult)
       NON_WHITE_SPACE_REGEX: ::Regexp
-      DATE_REGEX: ::Regexp
       TIMESTAMP_CHECKS_BY_SCALAR: ::Hash[::String, ^(untyped) -> boolish]
 
       @metadata: RuntimeMetadata::Schema
       @descriptors: Descriptors
       @record_preparer: RecordPreparer
+      @validator: RecordValidator
       @update_targets_by_type: ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
 
       def initialize: (schema_artifacts: schemaArtifacts) -> void
