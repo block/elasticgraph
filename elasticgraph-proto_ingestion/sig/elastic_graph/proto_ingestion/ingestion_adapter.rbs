@@ -2,7 +2,7 @@ module ElasticGraph
   module ProtoIngestion
     class IngestionAdapter
       include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
-      ValidationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::ValidationResult)
+      NormalizationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::NormalizationResult)
       NON_WHITE_SPACE_REGEX: ::Regexp
       TIMESTAMP_CHECKS_BY_SCALAR: ::Hash[::String, ^(untyped) -> boolish]
 
@@ -38,7 +38,7 @@ module ElasticGraph
       def field_for: (::Google::Protobuf::Descriptor, ::String) -> [::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?]?
       def values_at: (::Google::Protobuf::MessageExts, ::String) -> ::Array[untyped]
       def concrete: (::Google::Protobuf::MessageExts) -> ::Google::Protobuf::MessageExts?
-      def invalid: (::ElasticGraph::Indexer::Event[untyped], ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::ValidationResult
+      def invalid: (::ElasticGraph::Indexer::Event[untyped], ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::NormalizationResult
       def raise: (*untyped) -> bot
     end
   end

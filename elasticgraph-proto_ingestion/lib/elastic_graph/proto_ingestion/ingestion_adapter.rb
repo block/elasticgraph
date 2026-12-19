@@ -25,8 +25,8 @@ module ElasticGraph
     # {SchemaDefinition::APIExtension} registers.
     class IngestionAdapter
       # Shorthand for the result type defined by the indexer's ingestion adapter interface.
-      ValidationResult = Indexer::IngestionAdapter::ValidationResult
-      private_constant :ValidationResult
+      NormalizationResult = Indexer::IngestionAdapter::NormalizationResult
+      private_constant :NormalizationResult
 
       # Matches the values that JSON ingestion accepts for a routing field.
       NON_WHITE_SPACE_REGEX = ::Regexp.new(HAS_NON_WHITE_SPACE_REGEX)
@@ -57,8 +57,8 @@ module ElasticGraph
       # @param event [Indexer::Event] a protobuf indexing event with a validated envelope
       # @param skip_record_validation [Boolean] whether to omit semantic record validation. The routing and rollover
       #   checks run either way, because each guards a value the datastore request needs.
-      # @return [Indexer::IngestionAdapter::ValidationResult] validation and normalized event
-      def validate_event(event, skip_record_validation: false)
+      # @return [Indexer::IngestionAdapter::NormalizationResult] validation and normalized event
+      def normalize_event(event, skip_record_validation: false)
         record = event.record
         expected_name = "#{@metadata.package_name}.#{event.type}"
         unless record.is_a?(::Google::Protobuf::MessageExts) && record.class.descriptor.name == expected_name
@@ -86,7 +86,7 @@ module ElasticGraph
           return invalid(event, error)
         end
 
-        ValidationResult.valid(event.with(record: record, type: type), @record_preparer)
+        NormalizationResult.valid(event.with(record: record, type: type), @record_preparer)
       end
 
       private
@@ -169,13 +169,13 @@ module ElasticGraph
       end
 
       def invalid(event, message)
-        ValidationResult.invalid(validation_target: "#{event.type} record", message: message)
+        NormalizationResult.invalid(validation_target: "#{event.type} record", message: message)
       end
 
       # simplecov:disable -- this should not be called. Instead, it exists to guard against wrongly raising an error from this class.
       def raise(*args)
         super("`raise` was called on `ProtoIngestion::IngestionAdapter`, but should not. Instead, return " \
-          "`ValidationResult.invalid(...)` so that we can accumulate all invalid events and allow " \
+          "`NormalizationResult.invalid(...)` so that we can accumulate all invalid events and allow " \
           "the valid events to still be processed.")
       end
       # simplecov:enable

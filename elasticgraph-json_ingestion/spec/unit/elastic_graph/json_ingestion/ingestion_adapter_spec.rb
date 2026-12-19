@@ -18,7 +18,7 @@ module ElasticGraph
       let(:indexer) { build_indexer(schema_artifacts: schema_artifacts) }
       let(:adapter) { indexer.ingestion_adapters_by_format.fetch("json") }
 
-      describe "#validate_event" do
+      describe "#normalize_event" do
         it "copies the envelope `id` into the record so that the datastore includes `id` in search payloads" do
           event = build_upsert_event(:component, id: "1")
           event = event.with(record: event.record.except("id"))
@@ -36,7 +36,7 @@ module ElasticGraph
         it "returns no record preparer, plus the part of the event at fault, for an event it rejects" do
           event = build_upsert_event(:component, id: "1", __version: 1, name: 123)
 
-          result = adapter.validate_event(event)
+          result = adapter.normalize_event(event)
 
           expect(result.record_preparer).to be nil
           expect(result.failure.validation_target).to eq("Component record")
@@ -52,10 +52,10 @@ module ElasticGraph
         it "allows the record validator to be configured with a block" do
           event_with_extra_field = build_upsert_event(:widget, extra_field: 17)
 
-          expect(build_adapter.validate_event(event_with_extra_field).failure).to be nil
+          expect(build_adapter.normalize_event(event_with_extra_field).failure).to be nil
 
           configured_adapter = build_adapter { |v| v.with_unknown_properties_disallowed }
-          failure = configured_adapter.validate_event(event_with_extra_field).failure
+          failure = configured_adapter.normalize_event(event_with_extra_field).failure
 
           expect(failure.message).to include("extra_field")
         end
