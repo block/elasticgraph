@@ -11,6 +11,24 @@ require "elastic_graph/json_ingestion/indexer_extension"
 module ElasticGraph
   module JSONIngestion
     RSpec.describe IndexerExtension, :builds_indexer, :factories do
+      # The stock schema artifacts also register the protobuf ingestion adapter, so these examples use a schema defined
+      # with JSON ingestion support alone.
+      attr_accessor :schema_artifacts
+
+      before(:context) do
+        self.schema_artifacts = generate_schema_artifacts do |schema|
+          schema.object_type "Component" do |type|
+            type.field "id", "ID!"
+            type.field "name", "String"
+            type.index "components"
+          end
+        end
+      end
+
+      def build_indexer(**options)
+        super(schema_artifacts: schema_artifacts, **options)
+      end
+
       it "makes the JSON ingestion adapter available to indexers built for schemas defined with JSON ingestion support, with no configuration needed" do
         indexer = build_indexer
 

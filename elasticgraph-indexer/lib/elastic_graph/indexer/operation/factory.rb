@@ -51,11 +51,11 @@ module ElasticGraph
             build_failed_result(event, failure.validation_target, failure.message)
           else
             record_preparer = validation_result.record_preparer # : _RecordPreparer[untyped]
-            event = validation_result.event # : event
+            validated_event = validation_result.event # : event
             if skip_record_validation
-              build_success_result_isolating_malformed_records(event, record_preparer, adapter)
+              build_success_result_isolating_malformed_records(event, validated_event, record_preparer, adapter)
             else
-              build_success_result(event, record_preparer, type_with_skipped_validation: nil)
+              build_success_result(validated_event, record_preparer, type_with_skipped_validation: nil)
             end
           end
         end
@@ -75,8 +75,11 @@ module ElasticGraph
         # whether the data was actually bad, and if it was, hands the caller the same pinpointed message it
         # would have gotten had we validated up front. A clean bill of health from the validator means the
         # error was never about the data (a schema artifact defect, or a bug) and must not be swallowed.
-        def build_success_result_isolating_malformed_records(event, record_preparer, adapter)
-          build_success_result(event, record_preparer, type_with_skipped_validation: event.type)
+        #
+        # An adapter can return a validated event of a different type (such as the concrete subtype of an abstract
+        # type), so we report and re-validate the original `event`, whose type selected the skip percent.
+        def build_success_result_isolating_malformed_records(event, validated_event, record_preparer, adapter)
+          build_success_result(validated_event, record_preparer, type_with_skipped_validation: event.type)
         rescue => exception
           failure = adapter.validate_event(event).failure
           # `raise` is overridden below to stop this class from *originating* an error instead of returning a
