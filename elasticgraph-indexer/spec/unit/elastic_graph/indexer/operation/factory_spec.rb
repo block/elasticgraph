@@ -299,11 +299,11 @@ module ElasticGraph
             # type of the event it validated, so a test can tell which event the factory re-validated.
             def factory_with_retyping_adapter(record_preparer:)
               adapter = ::Object.new
-              adapter.define_singleton_method(:validate_event) do |event, skip_record_validation: false|
+              adapter.define_singleton_method(:normalize_event) do |event, skip_record_validation: false|
                 if skip_record_validation
-                  IngestionAdapter::ValidationResult.valid(event.with(type: "ElectricalPart"), record_preparer)
+                  IngestionAdapter::NormalizationResult.valid(event.with(type: "ElectricalPart"), record_preparer)
                 else
-                  IngestionAdapter::ValidationResult.invalid(validation_target: "#{event.type} record", message: "Rejected unsampled validation.")
+                  IngestionAdapter::NormalizationResult.invalid(validation_target: "#{event.type} record", message: "Rejected unsampled validation.")
                 end
               end
 
@@ -357,7 +357,7 @@ module ElasticGraph
               .and_raise(::KeyError, 'key not found: "nameInIndex"')
 
             adapter = indexer.ingestion_adapters_by_format.fetch("json")
-            allow(adapter).to receive(:validate_event).and_wrap_original do |original, *args, **kwargs|
+            allow(adapter).to receive(:normalize_event).and_wrap_original do |original, *args, **kwargs|
               original.call(*args, **kwargs).with(record_preparer: record_preparer)
             end
 
@@ -449,7 +449,7 @@ module ElasticGraph
             prepared_event = event.with(record: event.record.merge("name" => "prepared by adapter"))
             other_adapter = instance_spy(
               IngestionAdapter::Interface,
-              validate_event: IngestionAdapter::ValidationResult.valid(prepared_event, RecordPreparer::Identity)
+              normalize_event: IngestionAdapter::NormalizationResult.valid(prepared_event, RecordPreparer::Identity)
             )
             factory = indexer.operation_factory.with(ingestion_adapters_by_format: {"other" => other_adapter})
 
@@ -457,7 +457,7 @@ module ElasticGraph
 
             expect(operations.size).to eq 1
             expect(operations.map(&:event)).to eq [prepared_event]
-            expect(other_adapter).to have_received(:validate_event).with(event, skip_record_validation: false)
+            expect(other_adapter).to have_received(:normalize_event).with(event, skip_record_validation: false)
           end
 
           it "fails with an actionable message when no adapter is registered for the format" do
@@ -471,7 +471,7 @@ module ElasticGraph
               "Available formats: json",
               factory: factory
             )
-            expect(adapter).not_to have_received(:validate_event)
+            expect(adapter).not_to have_received(:normalize_event)
           end
 
           it "accepts explicitly tagged JSON events" do
