@@ -6,7 +6,12 @@ index_templates:
     index_patterns:
     - teams_rollover__*
     template:
-      aliases: {}
+      aliases:
+        teams_all: {}
+        teams_nfl:
+          filter:
+            term:
+              league: NFL
       mappings:
         dynamic: strict
         properties:
@@ -196,6 +201,8 @@ index_templates:
                   first_win_on:
                     type: date
                     format: strict_date
+              result:
+                type: keyword
               year:
                 type: integer
               notes:
@@ -210,6 +217,8 @@ index_templates:
                 format: strict_date_time
               was_shortened:
                 type: boolean
+              stadium_location:
+                type: geo_point
               players_nested:
                 properties:
                   name:
@@ -395,6 +404,8 @@ index_templates:
                   first_win_on:
                     type: date
                     format: strict_date
+              result:
+                type: keyword
               year:
                 type: integer
               notes:
@@ -409,6 +420,8 @@ index_templates:
                 format: strict_date_time
               was_shortened:
                 type: boolean
+              stadium_location:
+                type: geo_point
               players_nested:
                 properties:
                   name:
@@ -644,6 +657,8 @@ index_templates:
                       first_win_on:
                         type: date
                         format: strict_date
+                  result:
+                    type: keyword
                   year:
                     type: integer
                   notes:
@@ -658,6 +673,8 @@ index_templates:
                     format: strict_date_time
                   was_shortened:
                     type: boolean
+                  stadium_location:
+                    type: geo_point
                   players_nested:
                     properties:
                       name:
@@ -931,6 +948,8 @@ index_templates:
                       first_win_on:
                         type: date
                         format: strict_date
+                  result:
+                    type: keyword
                   year:
                     type: integer
                   notes:
@@ -945,6 +964,8 @@ index_templates:
                     format: strict_date_time
                   was_shortened:
                     type: boolean
+                  stadium_location:
+                    type: geo_point
                   players_nested:
                     properties:
                       name:
@@ -1199,6 +1220,8 @@ index_templates:
                 type: integer
               seasons_object|the_record|first_win_on:
                 type: integer
+              seasons_object|result:
+                type: integer
               seasons_object|year:
                 type: integer
               seasons_object|notes:
@@ -1210,6 +1233,12 @@ index_templates:
               seasons_object|won_games_at:
                 type: integer
               seasons_object|was_shortened:
+                type: integer
+              seasons_object|stadium_location:
+                type: integer
+              seasons_object|stadium_location|lat:
+                type: integer
+              seasons_object|stadium_location|lon:
                 type: integer
               seasons_object|players_nested:
                 type: integer
@@ -1268,6 +1297,9 @@ index_templates:
           __typename:
             type: constant_keyword
             value: Team
+          formed:
+            type: alias
+            path: formed_on
         _routing:
           required: true
         _size:
@@ -1576,43 +1608,6 @@ indices:
       index.number_of_replicas: 1
       index.number_of_shards: 1
       index.max_result_window: 10000
-  coach_profiles:
-    aliases: {}
-    mappings:
-      dynamic: strict
-      properties:
-        id:
-          type: keyword
-        team_id:
-          type: keyword
-        coach_id:
-          type: keyword
-        annual_salary:
-          type: integer
-        team_league:
-          type: keyword
-        team_formed_on:
-          type: date
-          format: strict_date
-        __nested_sourced_data:
-          type: object
-          dynamic: 'false'
-        __sources:
-          type: keyword
-        __versions:
-          type: object
-          dynamic: 'false'
-        __typename:
-          type: constant_keyword
-          value: CoachProfile
-      _size:
-        enabled: true
-    settings:
-      index.mapping.ignore_malformed: false
-      index.mapping.coerce: false
-      index.number_of_replicas: 1
-      index.number_of_shards: 1
-      index.max_result_window: 10000
   components:
     aliases: {}
     mappings:
@@ -1647,6 +1642,8 @@ indices:
               type: keyword
             amount_cents:
               type: integer
+        designer_name:
+          type: keyword
         part_ids:
           type: keyword
         owner_ids:
@@ -1741,41 +1738,6 @@ indices:
         __typename:
           type: constant_keyword
           value: ElectricalPart
-      _size:
-        enabled: true
-    settings:
-      index.mapping.ignore_malformed: false
-      index.mapping.coerce: false
-      index.number_of_replicas: 1
-      index.number_of_shards: 1
-      index.max_result_window: 10000
-  general_manager_profiles:
-    aliases: {}
-    mappings:
-      dynamic: strict
-      properties:
-        id:
-          type: keyword
-        team_id:
-          type: keyword
-        annual_salary:
-          type: integer
-        team_league:
-          type: keyword
-        team_formed_on:
-          type: date
-          format: strict_date
-        __nested_sourced_data:
-          type: object
-          dynamic: 'false'
-        __sources:
-          type: keyword
-        __versions:
-          type: object
-          dynamic: 'false'
-        __typename:
-          type: constant_keyword
-          value: GeneralManagerProfile
       _size:
         enabled: true
     settings:
@@ -2288,7 +2250,7 @@ scripts:
 
         // No timestamp values matched the params, so return `false`.
         return false;
-  update_index_data_27fac9da6430f05440528c771880c7e6:
+  update_index_data_0d2f593f4c3c3084ec4533148311dfca:
     context: update
     script:
       lang: painless
@@ -2418,6 +2380,10 @@ scripts:
           }
         }
 
+        // Refuses the update in two cases:
+        // 1. The data comes from a different source document than the one that has fed this document's
+        //    sourced fields before (e.g. an order's `customer` link switching to another customer).
+        // 2. The event is older than one already applied.
         void validateSource(Map doc, String id, String relationship, String sourceId, long eventVersion, String sourceKey) {
           Map versionsMap = doc.__versions[sourceKey];
           List previousSourceIdsForRelationship = versionsMap.keySet().stream().filter(key -> key != sourceId).collect(Collectors.toList());

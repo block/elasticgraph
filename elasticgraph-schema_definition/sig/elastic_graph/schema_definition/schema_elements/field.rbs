@@ -18,8 +18,11 @@ module ElasticGraph
         attr_reader parent_type: indexableType
         attr_reader schema_def_state: State
         attr_reader accuracy_confidence: accuracyConfidence
-        attr_accessor computation_detail: SchemaArtifacts::RuntimeMetadata::ComputationDetail
+        attr_accessor computation_function: ::Symbol?
         attr_reader filter_customizations: ::Array[^(Field) -> void]
+        attr_accessor grouped_by_field_type: ::String?
+        attr_accessor object_grouping_leaf_type_name: ::String?
+        attr_accessor groupable: bool?
         attr_reader sort_order_enum_value_customizations: ::Array[^(SortOrderEnumValue) -> void]
         attr_reader source: FieldSource?
         attr_accessor relationship: Relationship?
@@ -93,13 +96,14 @@ module ElasticGraph
 
         def nested?: () -> bool
 
-        def runtime_metadata_computation_detail: (empty_bucket_value: ::Numeric?, function: ::Symbol) -> void
+        def computes: (::Symbol) -> void
         def runtime_metadata_graphql_field: () -> SchemaArtifacts::RuntimeMetadata::GraphQLField
 
         def backing_indexing_field: () -> Field?
 
         private
 
+        def type_disallows_grouping?: () -> bool
         def text?: () -> bool
         def args_sdl: (joiner: ::String, ?after_opening_paren: ::String) ?{ (argument) -> boolish } -> ::String
         def list_field_grouped_by_doc_note: (::String) -> ::String

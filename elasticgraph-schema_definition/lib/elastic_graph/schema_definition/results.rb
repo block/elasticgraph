@@ -46,6 +46,24 @@ module ElasticGraph
       # @private
       STATIC_SCRIPT_REPO = Scripting::FileSystemRepository.new(::File.join(__dir__.to_s, "scripting", "scripts"))
 
+      # The indexed document types and `sourced_from` source types, excluding derived indexing
+      # types whose documents are built from other types' events. Abstract types are included
+      # when they declare an index or act as a source, but not merely for inheriting an index.
+      # Each ingestion format decides how to represent them.
+      #
+      # @private
+      def ingestible_types_by_name
+        @ingestible_types_by_name ||= begin
+          source_type_names = sourced_update_targets_by_source_type_name.keys.to_set
+
+          state.object_types_by_name.select do |name, type|
+            indexed = type.abstract? ? type.has_own_index_def? : type.root_document_type?
+            (indexed || source_type_names.include?(name)) &&
+              !derived_indexing_type_names.include?(name)
+          end
+        end
+      end
+
       # @private
       def derived_indexing_type_names
         @derived_indexing_type_names ||= state
@@ -53,6 +71,11 @@ module ElasticGraph
           .values
           .flat_map { |type| type.derived_indexed_types.map { |dit| dit.destination_type_ref.name } }
           .to_set
+      end
+
+      # @private
+      def sourced_update_targets_by_source_type_name
+        @sourced_update_targets_by_source_type_name ||= Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
       end
 
       private
@@ -89,7 +112,9 @@ module ElasticGraph
       end
 
       def build_runtime_metadata
-        sourced_update_targets_by_source_type_name = Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
+        # Resolve `sourced_from` update targets before touching `all_types` so that `sourced_from`
+        # validation errors take precedence over any errors raised while generating derived types.
+        sourced_update_targets_by_source_type_name = self.sourced_update_targets_by_source_type_name
 
         object_types_by_name = all_types
           .select { |t| t.respond_to?(:graphql_fields_by_name) }

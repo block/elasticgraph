@@ -7,16 +7,16 @@
 # frozen_string_literal: true
 
 require "elastic_graph/indexer"
-require "elastic_graph/indexer/test_support/converters"
-require "elastic_graph/indexer/processor"
 require "elastic_graph/indexer/datastore_indexing_router"
-require "elastic_graph/support/hash_util"
+require "elastic_graph/indexer/processor"
+require "elastic_graph/indexer/test_support/converters"
 require "elastic_graph/spec_support/builds_indexer_operation"
+require "elastic_graph/support/hash_util"
 require "json"
 
 module ElasticGraph
   class Indexer
-    RSpec.describe Processor do
+    RSpec.describe Processor, :json_ingestion_support do
       describe ".process", :factories, :capture_logs do
         include SpecSupport::BuildsIndexerOperation
 
@@ -53,8 +53,8 @@ module ElasticGraph
 
           expect(datastore_router).to have_received(:bulk).with(
             [
-              new_primary_indexing_operation(component.merge("record" => component["record"].merge("id" => component.fetch("id")))),
-              new_primary_indexing_operation(address.merge("record" => address["record"].merge("id" => address.fetch("id"))))
+              new_primary_indexing_operation(component.with(record: component.record.merge("id" => component.id))),
+              new_primary_indexing_operation(address.with(record: address.record.merge("id" => address.id)))
             ],
             refresh: true
           )
@@ -96,6 +96,42 @@ module ElasticGraph
           end
         end
 
+        it "associates datastore failures with all operations for an adapter-normalized event, without conflating versions" do
+          original = build_upsert_event(:widget, id: "same-id", __version: 1)
+          newer = original.with(version: 2)
+          adapter = indexer.ingestion_adapters_by_format.fetch("json")
+          operation_groups = nil
+
+          allow(adapter).to receive(:validate_event).and_wrap_original do |method, event, **options|
+            result = method.call(event, **options)
+            # Merge in an update to `event` to represent the adapter normalizing the event in some fashion.
+
+            event = result.event.with(record: result.event.record.merge("normalized" => true))
+            IngestionAdapter::ValidationResult.valid(event, result.record_preparer)
+          end
+
+          allow(datastore_router).to receive(:bulk) do |operations, **|
+            operation_groups = operations.group_by(&:event)
+
+            DatastoreIndexingRouter::BulkResult.new({"main" => operations.map do |operation|
+              result = if operation.event.version == 1
+                Operation::Result.failure_of(operation, "failed normalized event")
+              else
+                Operation::Result.success_of(operation)
+              end
+              [operation, result]
+            end})
+          end
+
+          failures = process_returning_failures([original, newer])
+
+          expect(failures).not_to be_empty
+          expect(failures.map(&:version).uniq).to eq([1])
+          expect(failures.map(&:event)).to all have_attributes(record: a_hash_including("normalized" => true))
+          expect(failures.map(&:operations).uniq).to eq([operation_groups.find { |event, _| event.version == 1 }.last.to_set])
+          expect(failures.flat_map { |failure| failure.operations.to_a }.map(&:event)).to all have_attributes(version: 1)
+        end
+
         describe "latency metrics" do
           it "extracts latency metrics from events" do
             component = upsert_event_with_latency_timestamps(:component, 36, 72)
@@ -130,11 +166,11 @@ module ElasticGraph
           end
 
           it "fully identifies each event and message in the logged `ElasticGraphIndexingLatencies` message" do
-            component = upsert_event_with_latency_timestamps(:component, 36, 72).merge("message_id" => "m1")
+            component = upsert_event_with_latency_timestamps(:component, 36, 72).with(message_id: "m1")
             process([component])
 
             expect(logged_jsons_of_type("ElasticGraphIndexingLatencies").first).to include(
-              "event_id" => "Component:#{component.fetch("id")}@v#{component.fetch("version")}",
+              "event_id" => "Component:#{component.id}@v#{component.version}",
               "message_id" => "m1"
             )
           end
@@ -168,7 +204,7 @@ module ElasticGraph
               # simulate the update with id == `no_op_update` being an ignored event due to the version not increasing
               ops_and_results = ops.map do |op|
                 result =
-                  if op.event.fetch("id") == "no_op_update"
+                  if op.event.id == "no_op_update"
                     Operation::Result.noop_of(op, "was a noop")
                   else
                     Operation::Result.success_of(op)
@@ -313,11 +349,9 @@ module ElasticGraph
           end
 
           def upsert_event_with_latency_timestamps(entity_type, originated_at_offset, touched_by_foo_at_offset, **options)
-            build_upsert_event(entity_type, **options).merge({
-              "latency_timestamps" => {
-                "originated_at" => (clock.now - originated_at_offset).iso8601,
-                "touched_by_foo_at" => (clock.now - touched_by_foo_at_offset).iso8601
-              }
+            build_upsert_event(entity_type, **options).with(latency_timestamps: {
+              "originated_at" => (clock.now - originated_at_offset).iso8601,
+              "touched_by_foo_at" => (clock.now - touched_by_foo_at_offset).iso8601
             })
           end
         end
@@ -329,9 +363,9 @@ module ElasticGraph
           let(:events) do
             [
               good_component,
-              make_component_bad(good_component).merge("id" => "234"),
+              make_component_bad(good_component).with(id: "234"),
               good_address,
-              good_address.merge("type" => "Color", "id" => "345") # Color is not a valid `type`
+              good_address.with(id: "345", record: good_address.record.merge("full_address" => 17)) # must be a string
             ]
           end
 
@@ -341,7 +375,7 @@ module ElasticGraph
             }.to raise_error IndexingFailuresError, a_string_including(
               "2 failure(s) from 4 event(s)",
               "1) Component:234@v1: Malformed Component record",
-              "2) Color:345@v1: Malformed event payload"
+              "2) Address:345@v1: Malformed Address record"
             )
 
             expect(datastore_router).to have_received(:bulk).with(
@@ -355,12 +389,12 @@ module ElasticGraph
 
           it "mentions the `message_id` in the exception message if it's available" do
             expect {
-              events_with_msg_ids = events.map.with_index(1) { |e, index| e.merge("message_id" => "m#{index}") }
+              events_with_msg_ids = events.map.with_index(1) { |e, index| e.with(message_id: "m#{index}") }
               process(events_with_msg_ids)
             }.to raise_error IndexingFailuresError, a_string_including(
               "2 failure(s) from 4 event(s)",
               "1) Component:234@v1 (message_id: m2): Malformed Component record",
-              "2) Color:345@v1 (message_id: m4): Malformed event payload"
+              "2) Address:345@v1 (message_id: m4): Malformed Address record"
             )
           end
 
@@ -380,16 +414,74 @@ module ElasticGraph
           end
 
           def make_component_bad(component)
-            component.merge("record" => component["record"].merge(
-              "name" => 17 # must be a string
-            ))
+            component.with(record: component.record.merge("name" => 17)) # must be a string
           end
         end
 
-        def build_indexer_with(latency_thresholds:)
+        context "when the indexer skips per-record validation for some types" do
+          # `skip_record_validation_percents_by_type` is intentionally not exposed via `build_indexer`, so we
+          # construct the indexer directly (reusing the spec's router spy and clock) to enable it.
+          let(:indexer) do
+            Indexer.new(
+              datastore_core: build_datastore_core,
+              config: Indexer::Config.new(
+                latency_slo_thresholds_by_timestamp_in_ms: {},
+                skip_derived_indexing_type_updates: {},
+                skip_record_validation_percents_by_type: {"Component" => 100}
+              ),
+              datastore_router: datastore_router,
+              clock: clock
+            )
+          end
+
+          it "logs a single aggregate `RecordValidationSkipped` entry per batch, counted by type" do
+            component1 = build_upsert_event(:component, id: "c1", __version: 1)
+            component2 = build_upsert_event(:component, id: "c2", __version: 1)
+            address = build_upsert_event(:address, id: "a1", __version: 1)
+
+            process([component1, component2, address])
+
+            expect(logged_jsons_of_type("RecordValidationSkipped")).to contain_exactly(
+              a_hash_including(
+                "message_type" => "RecordValidationSkipped",
+                "count" => 2,
+                "counts_by_type" => {"Component" => 2}
+              )
+            )
+          end
+
+          it "counts a skipped event when multiple adapters are registered" do
+            adapter = indexer.ingestion_adapters_by_format.fetch("json")
+            unused_adapter = instance_double(IngestionAdapter::Interface)
+            indexer_with_adapters = Indexer.new(
+              datastore_core: indexer.datastore_core,
+              config: indexer.config,
+              datastore_router: datastore_router,
+              ingestion_adapters_by_format: {"other" => unused_adapter, "json" => adapter},
+              clock: clock
+            )
+
+            indexer_with_adapters.processor.process([build_upsert_event(:component, id: "c1", __version: 1)], refresh_indices: true)
+
+            expect(logged_jsons_of_type("RecordValidationSkipped")).to contain_exactly(
+              a_hash_including("count" => 1, "counts_by_type" => {"Component" => 1})
+            )
+          end
+
+          it "logs nothing when no records in the batch had validation skipped" do
+            address = build_upsert_event(:address, id: "a1", __version: 1)
+
+            process([address])
+
+            expect(logged_jsons_of_type("RecordValidationSkipped")).to be_empty
+          end
+        end
+
+        def build_indexer_with(latency_thresholds:, ingestion_adapters_by_format: nil)
           build_indexer(
             clock: clock,
             datastore_router: datastore_router,
+            ingestion_adapters_by_format: ingestion_adapters_by_format,
             latency_slo_thresholds_by_timestamp_in_ms: latency_thresholds
           )
         end

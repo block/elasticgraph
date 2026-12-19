@@ -29,9 +29,15 @@ graph LR;
     elasticgraph-indexer_lambda["elasticgraph-indexer_lambda"];
     elasticgraph-indexer_lambda --> elasticgraph-indexer;
     class elasticgraph-indexer_lambda otherEgGemStyle;
+    elasticgraph-json_ingestion["elasticgraph-json_ingestion"];
+    elasticgraph-json_ingestion --> elasticgraph-indexer;
+    class elasticgraph-json_ingestion otherEgGemStyle;
     elasticgraph-local["elasticgraph-local"];
     elasticgraph-local --> elasticgraph-indexer;
     class elasticgraph-local otherEgGemStyle;
+    elasticgraph-proto_ingestion["elasticgraph-proto_ingestion"];
+    elasticgraph-proto_ingestion --> elasticgraph-indexer;
+    class elasticgraph-proto_ingestion otherEgGemStyle;
     elasticgraph-schema_definition["elasticgraph-schema_definition"];
     elasticgraph-schema_definition --> elasticgraph-indexer;
     class elasticgraph-schema_definition otherEgGemStyle;
@@ -45,6 +51,8 @@ require "elastic_graph/indexer"
 
 indexer = ElasticGraph::Indexer.from_yaml_file("config/settings/local.yaml")
 
-events = [] # JSON events read from an async datastream
+# `ElasticGraph::Indexer::Event` instances, built by an ingestion adapter such as the one
+# in `elasticgraph-json_ingestion` after it validates the event envelope.
+events = []
 indexer.processor.process(events)
 ```

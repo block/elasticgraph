@@ -2,23 +2,57 @@ module ElasticGraph
   module ProtoIngestion
     module SchemaDefinition
       class Schema
+        extend ::Forwardable
+
+        SUPPORTED_SYNTAXES: ::Array[::String]
+        DEFAULT_SYNTAX: ::String
+        ENVELOPE_METADATA_FIELDS: ::Hash[::String, ::String]
+
+        def self.validate_syntax: ((::Symbol | ::String)) -> ::String
+        def self.validate_header_lines: (::Array[::String]) -> ::Array[::String]
+
+        @syntax: ::String
+        @header_lines: ::Array[::String]
         @state: ::ElasticGraph::SchemaDefinition::State
         @all_types: ::Array[::ElasticGraph::SchemaDefinition::SchemaElements::graphQLType]
         @package_name: ::String
+        @field_number_mappings: FieldNumberMappings
+        @ingestible_types_by_name: ::Hash[::String, ::ElasticGraph::SchemaDefinition::indexableType]
+        @previous_field_names_by_type_name_and_field_name: ::Hash[::String, ::Hash[::String, ::Array[::String]]]?
 
         def initialize: (
           state: ::ElasticGraph::SchemaDefinition::State,
           all_types: ::Array[::ElasticGraph::SchemaDefinition::SchemaElements::graphQLType],
-          package_name: ::String
+          ingestion_state: ProtoIngestionState,
+          ingestible_types_by_name: ::Hash[::String, ::ElasticGraph::SchemaDefinition::indexableType]
         ) -> void
 
         def to_proto: () -> ::String
+        def field_number_mappings_for_artifact: () -> ::Hash[::String, untyped]
+        def proto_ingestion_metadata: () -> RuntimeMetadata::Schema
+        def field_number_for: (
+          message_name: ::String,
+          type_name: ::String,
+          public_field_name: ::String
+        ) -> ::Integer
+        def reserved_field_numbers_for: (::String, ::Array[::String]) -> ::Hash[::String, ::Integer]
+        def enum_value_numbers_for: (::String, ::Array[::String]) -> ::Hash[::String, ::Integer]
+        def reserved_enum_value_numbers_for: (::String, ::Array[::String]) -> ::Hash[::String, ::Integer]
+        def field_label_prefix: (repeated: bool) -> ::String
 
         private
 
+        def envelope_definitions: () -> ::Hash[::String, ::String]
+        def envelope_record_fields: () -> ::Hash[::String, ::String]
+        def render_envelope_fields: (::Hash[::String, ::String], indent: ::String) -> ::String
+        def render_reserved_envelope_fields: (::Array[::String]) -> ::String
         def proto_types: () -> ::Array[untyped]
         def render_definitions: (::Array[untyped] types) -> ::String
+        def render_imports: (::Array[untyped] types) -> ::Array[::String]
+        def render_header_lines: () -> ::Array[::String]
         def validate_unique_enum_value_prefixes: (::Array[untyped] types) -> void
+        def previous_field_names_for: (::String, ::String) -> ::Array[::String]
+        def previous_field_names_by_type_name_and_field_name: () -> ::Hash[::String, ::Hash[::String, ::Array[::String]]]
       end
     end
   end

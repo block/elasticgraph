@@ -21,56 +21,6 @@ enum_types_by_name:
         sort_field:
           direction: desc
           field_path: timestamps.created_at
-  CoachProfileSortOrderInput:
-    values_by_name:
-      annual_salary_ASC:
-        sort_field:
-          direction: asc
-          field_path: annual_salary
-      annual_salary_DESC:
-        sort_field:
-          direction: desc
-          field_path: annual_salary
-      coach_id_ASC:
-        sort_field:
-          direction: asc
-          field_path: coach_id
-      coach_id_DESC:
-        sort_field:
-          direction: desc
-          field_path: coach_id
-      id_ASC:
-        sort_field:
-          direction: asc
-          field_path: id
-      id_DESC:
-        sort_field:
-          direction: desc
-          field_path: id
-      team_formed_on_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_formed_on
-      team_formed_on_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_formed_on
-      team_id_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_id
-      team_id_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_id
-      team_league_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_league
-      team_league_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_league
   ComponentSortOrderInput:
     values_by_name:
       created_at_ASC:
@@ -81,6 +31,14 @@ enum_types_by_name:
         sort_field:
           direction: desc
           field_path: created_at
+      designer_name_ASC:
+        sort_field:
+          direction: asc
+          field_path: designer_name
+      designer_name_DESC:
+        sort_field:
+          direction: desc
+          field_path: designer_name
       id_ASC:
         sort_field:
           direction: asc
@@ -285,48 +243,6 @@ enum_types_by_name:
         sort_field:
           direction: desc
           field_path: voltage
-  GeneralManagerProfileSortOrderInput:
-    values_by_name:
-      annual_salary_ASC:
-        sort_field:
-          direction: asc
-          field_path: annual_salary
-      annual_salary_DESC:
-        sort_field:
-          direction: desc
-          field_path: annual_salary
-      id_ASC:
-        sort_field:
-          direction: asc
-          field_path: id
-      id_DESC:
-        sort_field:
-          direction: desc
-          field_path: id
-      team_formed_on_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_formed_on
-      team_formed_on_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_formed_on
-      team_id_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_id
-      team_id_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_id
-      team_league_ASC:
-        sort_field:
-          direction: asc
-          field_path: team_league
-      team_league_DESC:
-        sort_field:
-          direction: desc
-          field_path: team_league
   InventorSortOrderInput:
     values_by_name:
       id_ASC:
@@ -607,6 +523,14 @@ enum_types_by_name:
         sort_field:
           direction: desc
           field_path: created_on
+      designer_name_ASC:
+        sort_field:
+          direction: asc
+          field_path: designer_name
+      designer_name_DESC:
+        sort_field:
+          direction: desc
+          field_path: designer_name
       id_ASC:
         sort_field:
           direction: asc
@@ -1888,6 +1812,11 @@ enum_types_by_name:
           direction: desc
           field_path: widget.id
 graphql_resolvers_by_name:
+  as_geo_tile:
+    needs_lookahead: true
+    resolver_ref:
+      name: ElasticGraph::GraphQL::Aggregation::Resolvers::AsGeoTile
+      require_path: elastic_graph/graphql/aggregation/resolvers/as_geo_tile
   get_record_field_value:
     needs_lookahead: false
     resolver_ref:
@@ -1949,26 +1878,10 @@ index_definitions_by_name:
       timestamps.created_at:
         source: __self
     route_with: id
-  coach_profiles:
-    current_sources:
-    - __self
-    fields_by_path:
-      annual_salary:
-        source: __self
-      coach_id:
-        source: __self
-      id:
-        source: __self
-      team_formed_on:
-        source: __self
-      team_id:
-        source: __self
-      team_league:
-        source: __self
-    route_with: id
   components:
     current_sources:
     - __self
+    - design
     - widget
     default_sort_fields:
     - direction: desc
@@ -1984,6 +1897,8 @@ index_definitions_by_name:
         source: widget
       created_at:
         source: __self
+      designer_name:
+        source: design
       id:
         source: __self
       name:
@@ -2043,21 +1958,6 @@ index_definitions_by_name:
       name:
         source: __self
       voltage:
-        source: __self
-    route_with: id
-  general_manager_profiles:
-    current_sources:
-    - __self
-    fields_by_path:
-      annual_salary:
-        source: __self
-      id:
-        source: __self
-      team_formed_on:
-        source: __self
-      team_id:
-        source: __self
-      team_league:
         source: __self
     route_with: id
   manufacturers:
@@ -2227,6 +2127,14 @@ index_definitions_by_name:
       __counts.seasons_object|players_object|seasons_object|games_played:
         source: __self
       __counts.seasons_object|players_object|seasons_object|year:
+        source: __self
+      __counts.seasons_object|result:
+        source: __self
+      __counts.seasons_object|stadium_location:
+        source: __self
+      __counts.seasons_object|stadium_location|lat:
+        source: __self
+      __counts.seasons_object|stadium_location|lon:
         source: __self
       __counts.seasons_object|started_at:
         source: __self
@@ -2546,6 +2454,12 @@ index_definitions_by_name:
         source: __self
       nested_fields2.the_seasons.players_object.seasons_object.year:
         source: __self
+      nested_fields2.the_seasons.result:
+        source: __self
+      nested_fields2.the_seasons.stadium_location.lat:
+        source: __self
+      nested_fields2.the_seasons.stadium_location.lon:
+        source: __self
       nested_fields2.the_seasons.started_at:
         source: __self
       nested_fields2.the_seasons.the_record.first_win_on:
@@ -2688,6 +2602,12 @@ index_definitions_by_name:
         source: __self
       seasons_nested.players_object.seasons_object.year:
         source: __self
+      seasons_nested.result:
+        source: __self
+      seasons_nested.stadium_location.lat:
+        source: __self
+      seasons_nested.stadium_location.lon:
+        source: __self
       seasons_nested.started_at:
         source: __self
       seasons_nested.the_record.first_win_on:
@@ -2791,6 +2711,12 @@ index_definitions_by_name:
       seasons_object.players_object.seasons_object.games_played:
         source: __self
       seasons_object.players_object.seasons_object.year:
+        source: __self
+      seasons_object.result:
+        source: __self
+      seasons_object.stadium_location.lat:
+        source: __self
+      seasons_object.stadium_location.lon:
         source: __self
       seasons_object.started_at:
         source: __self
@@ -3006,6 +2932,12 @@ index_definitions_by_name:
         source: __self
       the_nested_fields.the_seasons.players_object.seasons_object.year:
         source: __self
+      the_nested_fields.the_seasons.result:
+        source: __self
+      the_nested_fields.the_seasons.stadium_location.lat:
+        source: __self
+      the_nested_fields.the_seasons.stadium_location.lon:
+        source: __self
       the_nested_fields.the_seasons.started_at:
         source: __self
       the_nested_fields.the_seasons.the_record.first_win_on:
@@ -3219,6 +3151,201 @@ index_definitions_by_name:
       frequency: yearly
       timestamp_field_path: created_at
     route_with: workspace_id2
+indexer_extension_modules:
+- extension_ref:
+    name: ElasticGraph::JSONIngestion::IndexerExtension
+    require_path: elastic_graph/json_ingestion/indexer_extension
+- extension_ref:
+    name: ElasticGraph::ProtoIngestion::IndexerExtension
+    require_path: elastic_graph/proto_ingestion/indexer_extension
+    config:
+      package_name: elasticgraph
+      types_by_name:
+        Address:
+          fields_by_name:
+            id:
+              type: ID
+            manufacturer_id:
+              type: ID
+        BrokerWholesaler:
+          fields_by_name:
+            id:
+              type: ID
+        Coach:
+          fields_by_name:
+            id:
+              type: ID
+        CoachProfile:
+          fields_by_name:
+            coach_id:
+              type: ID
+            id:
+              type: ID
+            team_formed_on:
+              type: Date
+            team_id:
+              type: ID
+        Company:
+          fields_by_name:
+            id:
+              type: ID
+        Component:
+          fields_by_name:
+            id:
+              type: ID
+            owner_id:
+              type: ID
+            owner_ids:
+              type: ID
+            part_ids:
+              type: ID
+            widget_workspace_id:
+              name_in_index: widget_workspace_id3
+              type: ID
+        ComponentDesign:
+          fields_by_name:
+            component_id:
+              type: ID
+            id:
+              type: ID
+        Date:
+          scalar: Date
+        DirectWholesaler:
+          fields_by_name:
+            id:
+              type: ID
+        ElectricalPart:
+          fields_by_name:
+            id:
+              type: ID
+            manufacturer_id:
+              type: ID
+        GeneralManager:
+          fields_by_name:
+            id:
+              type: ID
+        GeneralManagerProfile:
+          fields_by_name:
+            id:
+              type: ID
+            team_formed_on:
+              type: Date
+            team_id:
+              type: ID
+        GeoLocation:
+          fields_by_name:
+            latitude:
+              name_in_index: lat
+            longitude:
+              name_in_index: lon
+        ID:
+          scalar: ID
+        JsonSafeLong:
+          scalar: JsonSafeLong
+        LocalTime:
+          scalar: LocalTime
+        Manufacturer:
+          fields_by_name:
+            id:
+              type: ID
+        MechanicalPart:
+          fields_by_name:
+            id:
+              type: ID
+            manufacturer_id:
+              type: ID
+        OnlineStore:
+          fields_by_name:
+            established_on:
+              type: Date
+            id:
+              type: ID
+        Person:
+          fields_by_name:
+            id:
+              type: ID
+        PhysicalStore:
+          fields_by_name:
+            established_on:
+              type: Date
+            id:
+              type: ID
+        Sponsor:
+          fields_by_name:
+            id:
+              type: ID
+        Sponsorship:
+          fields_by_name:
+            sponsor_id:
+              type: ID
+        Team:
+          fields_by_name:
+            country_code:
+              type: ID
+            forbes_valuations:
+              type: JsonSafeLong
+            formed_on:
+              type: Date
+            id:
+              type: ID
+            nested_fields:
+              name_in_index: the_nested_fields
+        TeamNestedFields:
+          fields_by_name:
+            seasons:
+              name_in_index: the_seasons
+        TeamRecord:
+          fields_by_name:
+            first_win_on:
+              type: Date
+            last_win_on:
+              name_in_index: last_win_date
+              type: Date
+            losses:
+              name_in_index: loss_count
+            wins:
+              name_in_index: win_count
+        TeamSeason:
+          fields_by_name:
+            record:
+              name_in_index: the_record
+        Untyped:
+          scalar: Untyped
+        Widget:
+          fields_by_name:
+            component_ids:
+              type: ID
+            cost_currency_introduced_on:
+              type: Date
+            created_at_time_of_day:
+              type: LocalTime
+            created_on:
+              type: Date
+            id:
+              type: ID
+            metadata:
+              type: Untyped
+            release_dates:
+              type: Date
+            the_options:
+              name_in_index: the_opts
+            weight_in_ng:
+              type: JsonSafeLong
+            workspace_id:
+              name_in_index: workspace_id2
+              type: ID
+        WidgetOptions:
+          fields_by_name:
+            the_size:
+              name_in_index: the_sighs
+        WidgetWorkspace:
+          fields_by_name:
+            id:
+              type: ID
+        WorkspaceWidget:
+          fields_by_name:
+            id:
+              type: ID
 object_types_by_name:
   Address:
     graphql_fields_by_name:
@@ -3257,7 +3384,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         full_address:
           cardinality: one
@@ -3351,6 +3478,9 @@ object_types_by_name:
   AddressGroupedBy:
     graphql_fields_by_name:
       full_address:
+        resolver:
+          name: object_with_lookahead
+      geo_location:
         resolver:
           name: object_with_lookahead
       timestamps:
@@ -3447,7 +3577,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         __typename:
           cardinality: one
@@ -3519,36 +3649,7 @@ object_types_by_name:
       team_league:
         resolver:
           name: get_record_field_value
-    index_definition_names:
-    - coach_profiles
     update_targets:
-    - id_source: id
-      metadata_params:
-        relationship:
-          value: __self
-        sourceId:
-          cardinality: one
-          source_path: id
-        sourceType:
-          cardinality: one
-          source_path: type
-        version:
-          cardinality: one
-      relationship: __self
-      routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
-      top_level_fields_params:
-        annual_salary:
-          cardinality: one
-        coach_id:
-          cardinality: one
-        team_formed_on:
-          cardinality: one
-        team_id:
-          cardinality: one
-        team_league:
-          cardinality: one
-      type: CoachProfile
     - id_source: team_id
       metadata_params:
         relationship:
@@ -3564,7 +3665,7 @@ object_types_by_name:
       relationship: staff.coaches.profile
       rollover_timestamp_value_source: team_formed_on
       routing_value_source: team_league
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       sourced_from_nested_params:
         field_params:
           salary:
@@ -3574,121 +3675,6 @@ object_types_by_name:
           coach_id:
             cardinality: one
       type: Team
-  CoachProfileAggregatedValues:
-    graphql_fields_by_name:
-      annual_salary:
-        resolver:
-          name: object_with_lookahead
-      coach_id:
-        resolver:
-          name: object_with_lookahead
-      id:
-        resolver:
-          name: object_with_lookahead
-      team_formed_on:
-        resolver:
-          name: object_with_lookahead
-      team_id:
-        resolver:
-          name: object_with_lookahead
-      team_league:
-        resolver:
-          name: object_with_lookahead
-  CoachProfileAggregation:
-    elasticgraph_category: indexed_aggregation
-    graphql_fields_by_name:
-      aggregated_values:
-        resolver:
-          name: object_without_lookahead
-      count:
-        resolver:
-          name: object_without_lookahead
-      grouped_by:
-        resolver:
-          name: object_without_lookahead
-    source_type: CoachProfile
-  CoachProfileAggregationConnection:
-    elasticgraph_category: relay_connection
-    graphql_fields_by_name:
-      edges:
-        resolver:
-          name: object_without_lookahead
-      nodes:
-        resolver:
-          name: object_without_lookahead
-      page_info:
-        resolver:
-          name: object_without_lookahead
-  CoachProfileAggregationEdge:
-    elasticgraph_category: relay_edge
-    graphql_fields_by_name:
-      cursor:
-        resolver:
-          name: object_without_lookahead
-      node:
-        resolver:
-          name: object_without_lookahead
-  CoachProfileConnection:
-    elasticgraph_category: relay_connection
-    graphql_fields_by_name:
-      edges:
-        resolver:
-          name: object_without_lookahead
-      nodes:
-        resolver:
-          name: object_without_lookahead
-      page_info:
-        resolver:
-          name: object_without_lookahead
-      total_edge_count:
-        resolver:
-          name: object_without_lookahead
-  CoachProfileEdge:
-    elasticgraph_category: relay_edge
-    graphql_fields_by_name:
-      all_highlights:
-        resolver:
-          name: object_without_lookahead
-      cursor:
-        resolver:
-          name: object_without_lookahead
-      highlights:
-        resolver:
-          name: object_without_lookahead
-      node:
-        resolver:
-          name: object_without_lookahead
-  CoachProfileGroupedBy:
-    graphql_fields_by_name:
-      annual_salary:
-        resolver:
-          name: object_with_lookahead
-      coach_id:
-        resolver:
-          name: object_with_lookahead
-      team_formed_on:
-        resolver:
-          name: object_with_lookahead
-      team_id:
-        resolver:
-          name: object_with_lookahead
-      team_league:
-        resolver:
-          name: object_with_lookahead
-  CoachProfileHighlights:
-    graphql_fields_by_name:
-      coach_id:
-        resolver:
-          name: get_record_field_value
-      id:
-        resolver:
-          name: get_record_field_value
-      team_id:
-        resolver:
-          name: get_record_field_value
-      team_league:
-        resolver:
-          name: get_record_field_value
   ColorListFilterInput:
     graphql_fields_by_name:
       count:
@@ -3721,7 +3707,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         __typename:
           cardinality: one
@@ -3733,6 +3719,9 @@ object_types_by_name:
   Component:
     graphql_fields_by_name:
       created_at:
+        resolver:
+          name: get_record_field_value
+      designer_name:
         resolver:
           name: get_record_field_value
       dollar_widget:
@@ -3821,7 +3810,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         created_at:
           cardinality: one
@@ -3841,6 +3830,9 @@ object_types_by_name:
   ComponentAggregatedValues:
     graphql_fields_by_name:
       created_at:
+        resolver:
+          name: object_with_lookahead
+      designer_name:
         resolver:
           name: object_with_lookahead
       id:
@@ -3920,6 +3912,36 @@ object_types_by_name:
       total_edge_count:
         resolver:
           name: object_without_lookahead
+  ComponentDesign:
+    graphql_fields_by_name:
+      component_id:
+        resolver:
+          name: get_record_field_value
+      designer_name:
+        resolver:
+          name: get_record_field_value
+      id:
+        resolver:
+          name: get_record_field_value
+    update_targets:
+    - id_source: component_id
+      metadata_params:
+        relationship:
+          value: design
+        sourceId:
+          cardinality: one
+          source_path: id
+        sourceType:
+          cardinality: one
+          source_path: type
+        version:
+          cardinality: one
+      relationship: design
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
+      top_level_fields_params:
+        designer_name:
+          cardinality: one
+      type: Component
   ComponentEdge:
     elasticgraph_category: relay_edge
     graphql_fields_by_name:
@@ -3944,6 +3966,9 @@ object_types_by_name:
       created_at:
         resolver:
           name: object_with_lookahead
+      designer_name:
+        resolver:
+          name: object_with_lookahead
       name:
         resolver:
           name: object_with_lookahead
@@ -3965,6 +3990,9 @@ object_types_by_name:
           name: object_with_lookahead
   ComponentHighlights:
     graphql_fields_by_name:
+      designer_name:
+        resolver:
+          name: get_record_field_value
       id:
         resolver:
           name: get_record_field_value
@@ -4026,24 +4054,23 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4065,24 +4092,23 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4131,7 +4157,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         __typename:
           cardinality: one
@@ -4304,7 +4330,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         created_at:
           cardinality: one
@@ -4416,30 +4442,27 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       approximate_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4501,34 +4524,7 @@ object_types_by_name:
       team_league:
         resolver:
           name: get_record_field_value
-    index_definition_names:
-    - general_manager_profiles
     update_targets:
-    - id_source: id
-      metadata_params:
-        relationship:
-          value: __self
-        sourceId:
-          cardinality: one
-          source_path: id
-        sourceType:
-          cardinality: one
-          source_path: type
-        version:
-          cardinality: one
-      relationship: __self
-      routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
-      top_level_fields_params:
-        annual_salary:
-          cardinality: one
-        team_formed_on:
-          cardinality: one
-        team_id:
-          cardinality: one
-        team_league:
-          cardinality: one
-      type: GeneralManagerProfile
     - id_source: team_id
       metadata_params:
         relationship:
@@ -4544,119 +4540,13 @@ object_types_by_name:
       relationship: staff.general_manager.profile
       rollover_timestamp_value_source: team_formed_on
       routing_value_source: team_league
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       sourced_from_nested_params:
         field_params:
           salary:
             cardinality: one
             source_path: annual_salary
       type: Team
-  GeneralManagerProfileAggregatedValues:
-    graphql_fields_by_name:
-      annual_salary:
-        resolver:
-          name: object_with_lookahead
-      id:
-        resolver:
-          name: object_with_lookahead
-      team_formed_on:
-        resolver:
-          name: object_with_lookahead
-      team_id:
-        resolver:
-          name: object_with_lookahead
-      team_league:
-        resolver:
-          name: object_with_lookahead
-  GeneralManagerProfileAggregation:
-    elasticgraph_category: indexed_aggregation
-    graphql_fields_by_name:
-      aggregated_values:
-        resolver:
-          name: object_without_lookahead
-      count:
-        resolver:
-          name: object_without_lookahead
-      grouped_by:
-        resolver:
-          name: object_without_lookahead
-    source_type: GeneralManagerProfile
-  GeneralManagerProfileAggregationConnection:
-    elasticgraph_category: relay_connection
-    graphql_fields_by_name:
-      edges:
-        resolver:
-          name: object_without_lookahead
-      nodes:
-        resolver:
-          name: object_without_lookahead
-      page_info:
-        resolver:
-          name: object_without_lookahead
-  GeneralManagerProfileAggregationEdge:
-    elasticgraph_category: relay_edge
-    graphql_fields_by_name:
-      cursor:
-        resolver:
-          name: object_without_lookahead
-      node:
-        resolver:
-          name: object_without_lookahead
-  GeneralManagerProfileConnection:
-    elasticgraph_category: relay_connection
-    graphql_fields_by_name:
-      edges:
-        resolver:
-          name: object_without_lookahead
-      nodes:
-        resolver:
-          name: object_without_lookahead
-      page_info:
-        resolver:
-          name: object_without_lookahead
-      total_edge_count:
-        resolver:
-          name: object_without_lookahead
-  GeneralManagerProfileEdge:
-    elasticgraph_category: relay_edge
-    graphql_fields_by_name:
-      all_highlights:
-        resolver:
-          name: object_without_lookahead
-      cursor:
-        resolver:
-          name: object_without_lookahead
-      highlights:
-        resolver:
-          name: object_without_lookahead
-      node:
-        resolver:
-          name: object_without_lookahead
-  GeneralManagerProfileGroupedBy:
-    graphql_fields_by_name:
-      annual_salary:
-        resolver:
-          name: object_with_lookahead
-      team_formed_on:
-        resolver:
-          name: object_with_lookahead
-      team_id:
-        resolver:
-          name: object_with_lookahead
-      team_league:
-        resolver:
-          name: object_with_lookahead
-  GeneralManagerProfileHighlights:
-    graphql_fields_by_name:
-      id:
-        resolver:
-          name: get_record_field_value
-      team_id:
-        resolver:
-          name: get_record_field_value
-      team_league:
-        resolver:
-          name: get_record_field_value
   GeoLocation:
     graphql_fields_by_name:
       latitude:
@@ -4667,6 +4557,17 @@ object_types_by_name:
         name_in_index: lon
         resolver:
           name: get_record_field_value
+  GeoLocationGroupedBy:
+    elasticgraph_category: geo_location_grouped_by_object
+    graphql_fields_by_name:
+      as_geo_tile:
+        resolver:
+          name: as_geo_tile
+    graphql_only_return_type: true
+  GeoLocationListFilterInput:
+    graphql_fields_by_name:
+      count:
+        name_in_index: __counts
   GeoShape:
     graphql_fields_by_name:
       coordinates:
@@ -4675,6 +4576,57 @@ object_types_by_name:
       type:
         resolver:
           name: get_record_field_value
+  GeoTile:
+    graphql_fields_by_name:
+      bounds:
+        resolver:
+          name: object_without_lookahead
+      corners:
+        resolver:
+          name: object_without_lookahead
+      map_center_point:
+        resolver:
+          name: object_without_lookahead
+      x:
+        resolver:
+          name: object_without_lookahead
+      "y":
+        resolver:
+          name: object_without_lookahead
+      zoom_level:
+        resolver:
+          name: object_without_lookahead
+    graphql_only_return_type: true
+  GeoTileBounds:
+    graphql_fields_by_name:
+      east:
+        resolver:
+          name: object_without_lookahead
+      north:
+        resolver:
+          name: object_without_lookahead
+      south:
+        resolver:
+          name: object_without_lookahead
+      west:
+        resolver:
+          name: object_without_lookahead
+    graphql_only_return_type: true
+  GeoTileCorners:
+    graphql_fields_by_name:
+      northeast:
+        resolver:
+          name: object_without_lookahead
+      northwest:
+        resolver:
+          name: object_without_lookahead
+      southeast:
+        resolver:
+          name: object_without_lookahead
+      southwest:
+        resolver:
+          name: object_without_lookahead
+    graphql_only_return_type: true
   IDListFilterInput:
     graphql_fields_by_name:
       count:
@@ -4683,36 +4635,31 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       approximate_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
       exact_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4845,36 +4792,31 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       approximate_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
       exact_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4886,24 +4828,23 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -4911,46 +4852,39 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_avg:
-        computation_detail:
-          function: avg
+        computation_function: avg
         resolver:
           name: object_with_lookahead
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
         resolver:
           name: object_with_lookahead
       approximate_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       approximate_min:
-        computation_detail:
-          function: min
+        computation_function: min
+        resolver:
+          name: object_with_lookahead
+      approximate_percentile:
+        computation_function: percentile
         resolver:
           name: object_with_lookahead
       approximate_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
       exact_max:
-        computation_detail:
-          function: max
+        computation_function: max
         resolver:
           name: object_with_lookahead
       exact_min:
-        computation_detail:
-          function: min
+        computation_function: min
         resolver:
           name: object_with_lookahead
       exact_sum:
-        computation_detail:
-          empty_bucket_value: 0
-          function: sum
+        computation_function: sum
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -5003,7 +4937,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         ceo:
           cardinality: one
@@ -5161,7 +5095,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         created_at:
           cardinality: one
@@ -5376,6 +5310,9 @@ object_types_by_name:
       description:
         resolver:
           name: get_record_field_value
+      designer_name:
+        resolver:
+          name: get_record_field_value
       dollar_widget:
         relation:
           additional_filter:
@@ -5570,6 +5507,9 @@ object_types_by_name:
         resolver:
           name: object_with_lookahead
       created_on:
+        resolver:
+          name: object_with_lookahead
+      designer_name:
         resolver:
           name: object_with_lookahead
       fees:
@@ -5783,6 +5723,9 @@ object_types_by_name:
       created_on:
         resolver:
           name: object_with_lookahead
+      designer_name:
+        resolver:
+          name: object_with_lookahead
       fees:
         resolver:
           name: object_with_lookahead
@@ -5889,6 +5832,9 @@ object_types_by_name:
         resolver:
           name: get_record_field_value
       description:
+        resolver:
+          name: get_record_field_value
+      designer_name:
         resolver:
           name: get_record_field_value
       fees:
@@ -6085,9 +6031,7 @@ object_types_by_name:
     elasticgraph_category: scalar_aggregated_values
     graphql_fields_by_name:
       approximate_distinct_value_count:
-        computation_detail:
-          empty_bucket_value: 0
-          function: cardinality
+        computation_function: cardinality
         resolver:
           name: object_with_lookahead
     graphql_only_return_type: true
@@ -6122,7 +6066,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         __typename:
           cardinality: one
@@ -6321,7 +6265,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         __typename:
           cardinality: one
@@ -6388,7 +6332,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         active:
           cardinality: one
@@ -6625,12 +6569,6 @@ object_types_by_name:
       addresses:
         resolver:
           name: indexed_type_root_fields
-      coach_profile_aggregations:
-        resolver:
-          name: indexed_type_root_fields
-      coach_profiles:
-        resolver:
-          name: indexed_type_root_fields
       component_aggregations:
         resolver:
           name: indexed_type_root_fields
@@ -6647,12 +6585,6 @@ object_types_by_name:
         resolver:
           name: indexed_type_root_fields
       electrical_parts:
-        resolver:
-          name: indexed_type_root_fields
-      general_manager_profile_aggregations:
-        resolver:
-          name: indexed_type_root_fields
-      general_manager_profiles:
         resolver:
           name: indexed_type_root_fields
       inventor_aggregations:
@@ -6878,6 +6810,10 @@ object_types_by_name:
         resolver:
           name: object_without_lookahead
     graphql_only_return_type: true
+  SeasonResultListFilterInput:
+    graphql_fields_by_name:
+      count:
+        name_in_index: __counts
   SizeListFilterInput:
     graphql_fields_by_name:
       count:
@@ -6937,7 +6873,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         name:
           cardinality: one
@@ -7316,7 +7252,7 @@ object_types_by_name:
       relationship: __self
       rollover_timestamp_value_source: formed_on
       routing_value_source: league
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         country_code:
           cardinality: one
@@ -7632,6 +7568,9 @@ object_types_by_name:
       seasons_object:
         resolver:
           name: object_with_lookahead
+      stadium_location:
+        resolver:
+          name: object_with_lookahead
       staff:
         resolver:
           name: object_with_lookahead
@@ -7914,6 +7853,12 @@ object_types_by_name:
         name_in_index: the_record
         resolver:
           name: get_record_field_value
+      result:
+        resolver:
+          name: get_record_field_value
+      stadium_location:
+        resolver:
+          name: get_record_field_value
       started_at:
         resolver:
           name: get_record_field_value
@@ -7939,6 +7884,12 @@ object_types_by_name:
           name: object_with_lookahead
       record:
         name_in_index: the_record
+        resolver:
+          name: object_with_lookahead
+      result:
+        resolver:
+          name: object_with_lookahead
+      stadium_location:
         resolver:
           name: object_with_lookahead
       started_at:
@@ -7977,6 +7928,12 @@ object_types_by_name:
         name_in_index: the_record
         resolver:
           name: object_with_lookahead
+      result:
+        resolver:
+          name: object_with_lookahead
+      stadium_location:
+        resolver:
+          name: object_with_lookahead
       started_at:
         resolver:
           name: object_with_lookahead
@@ -7999,6 +7956,9 @@ object_types_by_name:
         resolver:
           name: get_record_field_value
       players_object:
+        resolver:
+          name: get_record_field_value
+      result:
         resolver:
           name: get_record_field_value
   TeamSeasonListFilterInput:
@@ -8455,7 +8415,7 @@ object_types_by_name:
       relationship: __self
       rollover_timestamp_value_source: created_at
       routing_value_source: workspace_id2
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         amount_cents:
           cardinality: one
@@ -8533,7 +8493,7 @@ object_types_by_name:
         version:
           cardinality: one
       relationship: widget
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         widget_cost:
           cardinality: one
@@ -8763,7 +8723,7 @@ object_types_by_name:
       relationship: __self
       rollover_timestamp_value_source: introduced_on
       routing_value_source: primary_continent
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         details:
           cardinality: one
@@ -9646,6 +9606,9 @@ object_types_by_name:
       full_address:
         resolver:
           name: object_with_lookahead
+      geo_location:
+        resolver:
+          name: object_with_lookahead
       internal_details:
         resolver:
           name: object_with_lookahead
@@ -9808,7 +9771,7 @@ object_types_by_name:
           cardinality: one
       relationship: __self
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         name:
           cardinality: one
@@ -9830,7 +9793,7 @@ object_types_by_name:
       relationship: workspace
       rollover_timestamp_value_source: widget.created_at
       routing_value_source: id
-      script_id: update_index_data_27fac9da6430f05440528c771880c7e6
+      script_id: update_index_data_0d2f593f4c3c3084ec4533148311dfca
       top_level_fields_params:
         workspace_name:
           cardinality: one
@@ -10065,4 +10028,4 @@ static_script_ids_by_scoped_name:
   field/as_day_of_week: field_as_day_of_week_f2b5c7d9e8f75bf2457b52412bfb6537
   field/as_time_of_day: field_as_time_of_day_ed82aba44fc66bff5635bec4305c1c66
   filter/by_time_of_day: filter_by_time_of_day_ea12d0561b24961789ab68ed38435612
-  update/index_data: update_index_data_27fac9da6430f05440528c771880c7e6
+  update/index_data: update_index_data_0d2f593f4c3c3084ec4533148311dfca

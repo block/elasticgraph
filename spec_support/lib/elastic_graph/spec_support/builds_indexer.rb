@@ -6,9 +6,9 @@
 #
 # frozen_string_literal: true
 
-require "elastic_graph/spec_support/builds_datastore_core"
 require "elastic_graph/indexer"
 require "elastic_graph/indexer/config"
+require "elastic_graph/spec_support/builds_datastore_core"
 
 module ElasticGraph
   module BuildsIndexer
@@ -18,8 +18,11 @@ module ElasticGraph
       datastore_core: nil,
       latency_slo_thresholds_by_timestamp_in_ms: {},
       skip_derived_indexing_type_updates: {},
+      conflict_retries: 5,
+      conflict_retries_by_type: {},
       extension_modules: [],
       datastore_router: nil,
+      ingestion_adapters_by_format: nil,
       clock: nil,
       monotonic_clock: nil,
       **datastore_core_options,
@@ -27,7 +30,9 @@ module ElasticGraph
     )
       config = Indexer::Config.new(
         latency_slo_thresholds_by_timestamp_in_ms: latency_slo_thresholds_by_timestamp_in_ms,
-        skip_derived_indexing_type_updates: skip_derived_indexing_type_updates
+        skip_derived_indexing_type_updates: skip_derived_indexing_type_updates,
+        conflict_retries: conflict_retries,
+        conflict_retries_by_type: conflict_retries_by_type
       )
 
       # This config setting must bypass the JSON schema validation so we provide it via `with`.
@@ -37,6 +42,7 @@ module ElasticGraph
         datastore_core: datastore_core || build_datastore_core(**datastore_core_options, &customize_datastore_config),
         config: config,
         datastore_router: datastore_router,
+        ingestion_adapters_by_format: ingestion_adapters_by_format,
         clock: clock,
         monotonic_clock: monotonic_clock
       )

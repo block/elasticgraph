@@ -8,6 +8,7 @@
 
 require "delegate"
 require "elastic_graph/constants"
+require "elastic_graph/graphql/aggregation/function_adapter"
 require "elastic_graph/schema_artifacts/runtime_metadata/configured_graphql_resolver"
 require "elastic_graph/schema_definition/indexing/field"
 require "elastic_graph/schema_definition/indexing/field_reference"
@@ -53,6 +54,8 @@ module ElasticGraph
       #   @private
       # @!attribute [rw] grouped_by_customizations
       #   @private
+      # @!attribute [rw] grouped_by_field_type
+      #   @private
       # @!attribute [rw] highlights_customizations
       #   @private
       # @!attribute [rw] sub_aggregations_customizations
@@ -83,18 +86,20 @@ module ElasticGraph
       #   @private
       # @!attribute [rw] singular_name
       #   @private
-      # @!attribute [rw] computation_detail
+      # @!attribute [rw] computation_function
       #   @private
       # @!attribute [rw] as_input
       #   @private
+      # @!attribute [rw] object_grouping_leaf_type_name
+      #   @private
       class Field < Struct.new(
         :name, :original_type, :parent_type, :original_type_for_derived_types, :schema_def_state, :accuracy_confidence,
-        :filter_customizations, :grouped_by_customizations, :highlights_customizations, :sub_aggregations_customizations,
+        :filter_customizations, :grouped_by_customizations, :grouped_by_field_type, :highlights_customizations, :sub_aggregations_customizations,
         :aggregated_values_customizations, :sort_order_enum_value_customizations, :args,
         :sortable, :filterable, :aggregatable, :groupable, :highlightable, :returnable,
         :graphql_only, :source, :runtime_field_script, :relationship, :singular_name,
-        :computation_detail, :as_input,
-        :name_in_index, :resolver
+        :computation_function, :as_input,
+        :name_in_index, :resolver, :object_grouping_leaf_type_name
       )
         include Mixins::HasDocumentation
         include Mixins::HasDirectives
@@ -119,6 +124,7 @@ module ElasticGraph
             accuracy_confidence: accuracy_confidence,
             filter_customizations: [],
             grouped_by_customizations: [],
+            grouped_by_field_type: nil,
             highlights_customizations: [],
             sub_aggregations_customizations: [],
             aggregated_values_customizations: [],
@@ -139,7 +145,8 @@ module ElasticGraph
             singular_name: singular,
             name_in_index: name_in_index,
             as_input: as_input,
-            resolver: resolver
+            resolver: resolver,
+            object_grouping_leaf_type_name: nil
           )
 
           if name != name_in_index
@@ -675,19 +682,21 @@ module ElasticGraph
         def groupable?
           # If the groupability of the field was specified explicitly when the field was defined, use the specified value.
           return groupable unless groupable.nil?
+          return true if grouped_by_field_type
 
           # We don't want the `id` field of a root document type to be available to group by, because it's the unique primary key
           # and the groupings would each contain one document. It's simpler and more efficient to just query the raw documents
           # instead.
           return false if parent_type.root_document_type? && name == "id"
 
-          return false if relationship || type.fully_unwrapped.as_object_type&.does_not_support?(&:groupable?)
+          return false if relationship || type_disallows_grouping?
 
           # We don't support grouping an entire list of values, but we do support grouping on individual values in a list.
           # However, we only do so when a `singular_name` has been provided (so that we know what to call the grouped_by field).
           # The semantics are a little odd (since one document can be duplicated in multiple grouping buckets) so we're ok
           # with not offering it by default--the user has to opt-in by telling us what to call the field in its singular form.
-          return list_field_groupable_by_single_values? if type.list? && type.fully_unwrapped.leaf?
+          # Types with their own `GroupedBy` type are grouped as individual values, like scalars.
+          return list_field_groupable_by_single_values? if type.list? && (type.fully_unwrapped.leaf? || original_type.fully_unwrapped.grouped_by_type_defined?)
 
           # Nested fields will be supported through specific nested aggregation support, and do not
           # work as expected when grouping on the root document type.
@@ -835,6 +844,14 @@ module ElasticGraph
             add_grouped_by_field_documentation(f)
 
             grouped_by_customizations.each { |block| block.call(f) }
+
+            # An object-typed field can be grouped by a leaf index field (such as an Apollo entity ref). The field's own
+            # type has no missing value placeholder, so we record the leaf type for the query engine to use.
+            unless type_for_derived_types.fully_unwrapped.leaf?
+              f.object_grouping_leaf_type_name = self.parent_type.indexing_field_at(f.name_in_index)&.type&.fully_unwrapped&.then do |type|
+                type.name if type.leaf?
+              end
+            end
           end
         end
 
@@ -856,11 +873,16 @@ module ElasticGraph
           end
         end
 
+        # Returns the GraphQL type used for this field's grouped value. Types with their own `GroupedBy` type
+        # use it, derived from the original type name before any type-name overrides are applied.
         # @private
         def grouped_by_field_type_name
+          return grouped_by_field_type if grouped_by_field_type
+
           unwrapped_type = type_for_derived_types.fully_unwrapped
-          if unwrapped_type.scalar_type_needing_grouped_by_object?
-            unwrapped_type.with_reverted_override.as_grouped_by.name
+          original_unwrapped_type = original_type_for_derived_types.fully_unwrapped
+          if original_unwrapped_type.grouped_by_type_defined?
+            original_unwrapped_type.as_grouped_by.name
           elsif unwrapped_type.leaf?
             unwrapped_type.name
           else
@@ -880,7 +902,7 @@ module ElasticGraph
               "The `#{name}` field value for this group",
               list_field_grouped_by_doc_note("the selected subfields of `#{name}`")
             )
-          elsif type_for_derived_types.fully_unwrapped.scalar_type_needing_grouped_by_object?
+          elsif original_type_for_derived_types.fully_unwrapped.grouped_by_type_defined?
             derived_documentation("Offers the different grouping options for the `#{name}` value within this group")
           else
             derived_documentation("The `#{name}` field value for this group")
@@ -1091,26 +1113,30 @@ module ElasticGraph
           mapping_type == "nested"
         end
 
-        # Records the `ComputationDetail` that should be on the `runtime_metadata_graphql_field`.
+        # Records the aggregation function this field computes, which the query engine resolves to a
+        # {ElasticGraph::GraphQL::Aggregation::FunctionAdapter} when it builds the field.
         #
         # @private
-        def runtime_metadata_computation_detail(empty_bucket_value:, function:)
-          self.computation_detail = SchemaArtifacts::RuntimeMetadata::ComputationDetail.new(
-            empty_bucket_value: empty_bucket_value,
-            function: function
-          )
+        def computes(function)
+          unless GraphQL::Aggregation::FunctionAdapter::BY_NAME.key?(function)
+            raise Errors::SchemaError, "`#{parent_type.name}.#{name}` has an unregistered aggregation function: `#{function}`. " \
+              "Valid functions are: #{GraphQL::Aggregation::FunctionAdapter::BY_NAME.keys.map(&:inspect).join(", ")}."
+          end
+
+          self.computation_function = function
         end
 
-        # Lazily creates and returns a GraphQLField using the field's {#name_in_index}, {#computation_detail},
+        # Lazily creates and returns a GraphQLField using the field's {#name_in_index}, {#computation_function},
         # and {#relationship}.
         #
         # @private
         def runtime_metadata_graphql_field
           SchemaArtifacts::RuntimeMetadata::GraphQLField.new(
             name_in_index: name_in_index,
-            computation_detail: computation_detail,
+            computation_function: computation_function,
             relation: relationship&.runtime_metadata,
-            resolver: resolver
+            resolver: resolver,
+            object_grouping_leaf_type_name: object_grouping_leaf_type_name
           )
         end
 
@@ -1120,19 +1146,7 @@ module ElasticGraph
         # @private
         def backing_indexing_field
           return nil unless graphql_only
-
-          type = parent_type
-          field = nil
-
-          name_in_index.split(".").each do |path_part|
-            if (field = type&.indexing_fields_by_name_in_index&.fetch(path_part, nil))
-              type = field.type.fully_unwrapped.as_object_type
-            else
-              return nil
-            end
-          end
-
-          field
+          parent_type.indexing_field_at(name_in_index)
         end
 
         private
@@ -1142,6 +1156,11 @@ module ElasticGraph
           args_sdl = selected_args.map(&:to_sdl).flat_map { |s| s.split("\n") }.join(joiner)
           return nil if args_sdl.empty?
           "(#{after_opening_paren}#{args_sdl})"
+        end
+
+        # Identifies types that disallow grouping, except for types that define their own `GroupedBy` type.
+        def type_disallows_grouping?
+          !original_type.fully_unwrapped.grouped_by_type_defined? && !!type.fully_unwrapped.as_object_type&.does_not_support?(&:groupable?)
         end
 
         # Indicates if the field uses the `text` mapping type.

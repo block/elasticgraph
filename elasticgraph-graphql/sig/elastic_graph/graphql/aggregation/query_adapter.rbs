@@ -54,6 +54,8 @@ module ElasticGraph
         def build_aggregation_query_for: (
           ::GraphQL::Execution::Lookahead,
           field: Schema::Field,
+          context: QueryContext,
+          index_definitions: ::Array[DatastoreCore::_IndexDefinition],
           grouping_adapter: groupingAdapter,
           ?nested_path: ::Array[PathSegment],
           ?unfiltered: bool
@@ -88,14 +90,24 @@ module ElasticGraph
 
         def build_computations_from: (
           ::GraphQL::Execution::Lookahead,
+          context: QueryContext,
           ?from_field_path: ::Array[PathSegment]
         ) -> ::Set[Computation]
+
+        def computation_for: (
+          ::GraphQL::Execution::Lookahead,
+          ::Array[PathSegment],
+          context: QueryContext
+        ) -> Computation?
 
         def build_groupings_from: (
           ::GraphQL::Execution::Lookahead,
           ::String,
+          index_definitions: ::Array[DatastoreCore::_IndexDefinition],
           ?from_field_path: ::Array[PathSegment]
         ) -> ::Set[grouping]
+
+        def indexed_as_leaf_field?: (::Array[PathSegment], ::Array[DatastoreCore::_IndexDefinition]) -> bool
 
         def field_from_node: (
           ::GraphQL::Execution::Lookahead
@@ -105,6 +117,11 @@ module ElasticGraph
           field_path: ::Array[PathSegment],
           node: ::GraphQL::Execution::Lookahead,
         ) -> ::Array[DateHistogramGrouping | ScriptTermGrouping]
+
+        def geo_tile_groupings_from: (
+          field_path: ::Array[PathSegment],
+          node: ::GraphQL::Execution::Lookahead,
+        ) -> ::Array[GeoTileGrouping]
 
         def interval_from: (
           ::GraphQL::Execution::Lookahead,
@@ -130,6 +147,8 @@ module ElasticGraph
 
         def build_sub_aggregations_from: (
           ::GraphQL::Execution::Lookahead,
+          context: QueryContext,
+          index_definitions: ::Array[DatastoreCore::_IndexDefinition],
           ?parent_nested_path: ::Array[PathSegment]
         ) -> ::Hash[::String, NestedSubAggregation]
 

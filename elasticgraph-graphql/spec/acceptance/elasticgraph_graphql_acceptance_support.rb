@@ -20,13 +20,13 @@ module ElasticGraph
 
   self.camel_case_cluster_configured = false
 
-  # We list the `:ingests_json_data` component tags (`:json_ingestion_schema_definition`,
+  # We list the `:ingests_json_data` component tags (`:json_ingestion_support`,
   # `:uses_datastore`, `:builds_indexer`) individually rather than using `:ingests_json_data`
   # itself. Applying the derived `:ingests_json_data` tag to a `shared_context` and then combining
   # it with `include_examples` crashes RSpec (`undefined method 'key?' for nil`), whereas literal
   # tags are inherited correctly. Once https://github.com/rspec/rspec/issues/333 is fixed we can
   # collapse these back to `:ingests_json_data`.
-  RSpec.shared_context "ElasticGraph GraphQL acceptance support", :factories, :json_ingestion_schema_definition, :uses_datastore, :builds_indexer, :capture_logs, :builds_admin do
+  RSpec.shared_context "ElasticGraph GraphQL acceptance support", :factories, :json_ingestion_support, :uses_datastore, :builds_indexer, :capture_logs, :builds_admin do
     include GraphQLSupport
     include PreventSearchesFromUsingWriteRequests
 
@@ -429,7 +429,7 @@ module ElasticGraph
           search_body = ::JSON.parse(body_line)
           if search_body.key?("aggs")
             problems = []
-            # :nocov: -- the branches below are only fully covered when we have a regression.
+            # simplecov:disable -- the branches below are only fully covered when we have a regression.
             problems << "Search body has `size: #{search_body["size"]}` but it should be `size: 0`." unless search_body["size"] == 0
             problems << "Search body has `sort` but it is not needed." if search_body.key?("sort")
             problems << "Search body has `_source:  #{search_body["_source"]}` but it should be `_source: false`." unless search_body["_source"] == false
@@ -439,7 +439,7 @@ module ElasticGraph
                 "#{problems.map { |prob| " - #{prob} " }.join("\n")}\n\n" \
                 "[1] #{::JSON.pretty_generate(search_body)}"
             end
-            # :nocov:
+            # simplecov:enable
           end
         end
       end

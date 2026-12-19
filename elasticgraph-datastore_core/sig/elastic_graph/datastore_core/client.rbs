@@ -2,6 +2,7 @@ module ElasticGraph
   class DatastoreCore
     type indexMappingHash = ::Hash[::String, untyped]
     type indexSettingsHash = ::Hash[::String, untyped]
+    type indexAliasesHash = ::Hash[::String, untyped]
     type indexConfigHash = ::Hash[::String, untyped]
 
     interface _Client
@@ -25,6 +26,7 @@ module ElasticGraph
       def create_index: (index: ::String, body: ::Hash[::String, untyped]) -> void
       def put_index_mapping: (index: ::String, body: ::Hash[::String, untyped]) -> void
       def put_index_settings: (index: ::String, body: ::Hash[::String, untyped]) -> void
+      def update_index_aliases: (body: ::Hash[::String, untyped]) -> void
       def delete_indices: (*::String) -> void
 
       def msearch: (body: ::Array[::Hash[::String | ::Symbol, untyped]], ?headers: ::Hash[::String, untyped]?) -> ::Hash[::String, untyped]
@@ -35,6 +37,11 @@ module ElasticGraph
       def delete_all_documents: (?index: ::String) -> void
     end
 
+    # `_Client` alone doesn't satisfy `Hash::_Key` (it doesn't declare `hash`/`eql?`), but every real
+    # implementer is a Ruby object and gets those for free, so this alias is safe to use wherever a
+    # `_Client` value is used as a hash key.
+    type client = _Client & ::Object
+
     interface _ClientClass
       def new: (
         ::String,
@@ -42,7 +49,7 @@ module ElasticGraph
         ?faraday_adapter: ::Symbol?,
         ?retry_on_failure: ::Integer,
         ?logger: ::Logger?
-      ) ?{ (::Faraday::RackBuilder) -> void } -> _Client
+      ) ?{ (::Faraday::RackBuilder) -> void } -> client
     end
   end
 end

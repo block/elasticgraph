@@ -7,6 +7,8 @@
 # frozen_string_literal: true
 
 require "elastic_graph/errors"
+require "elastic_graph/proto_ingestion/proto_conversions"
+require "elastic_graph/proto_ingestion/runtime_metadata/type"
 require "elastic_graph/proto_ingestion/schema_definition/schema_elements/proto_documentation"
 require "elastic_graph/support/casing"
 
@@ -19,8 +21,8 @@ module ElasticGraph
           # Renders this type's protobuf message definition.
           #
           # @return [String]
-          def to_proto(package_name)
-            render_proto_message(proto_name, package_name)
+          def to_proto(schema, package_name)
+            render_proto_message(schema, proto_name, package_name)
           end
 
           # Returns the schema types referenced by this definition.
@@ -52,6 +54,25 @@ module ElasticGraph
             [list_depth, current]
           end
 
+          # Returns metadata for fields whose index name differs from their public name, or whose
+          # scalar has ingestion rules beyond its protobuf wire type. Abstract types have no fields.
+          #
+          # @return [RuntimeMetadata::Type]
+          def proto_ingestion_metadata
+            return RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: {}, scalar: nil) if abstract?
+
+            fields_by_name = proto_fields.filter_map do |schema_field, field|
+              base_type = _ = ObjectInterfaceAndUnionExtension.list_depth_and_base_type(field.type).last.resolved
+              scalar = base_type.proto_ingestion_metadata.scalar if base_type.is_a?(ScalarTypeExtension)
+              name_in_index = field.name_in_index unless field.name_in_index == schema_field.name
+              next unless name_in_index || scalar
+
+              [schema_field.name, RuntimeMetadata::Field.new(name_in_index: name_in_index, type: scalar ? base_type.name : nil)]
+            end.to_h
+
+            RuntimeMetadata::Type.new(fields_by_name: fields_by_name, non_standard_enum_values_by_name: {}, scalar: nil)
+          end
+
           # Returns this type's name in protobuf schemas.
           #
           # @return [String]
@@ -66,51 +87,82 @@ module ElasticGraph
             ".#{package_name}.#{proto_name}"
           end
 
+          # Messages render their own protobuf definition, so they never require an import.
+          #
+          # @return [nil]
+          def protobuf_import
+            nil
+          end
+
+          # Messages carry their documentation on the message definition itself, so fields of this
+          # type get no format comment. Only scalar types document a format.
+          #
+          # @return [nil]
+          def protobuf_field_comment
+            nil
+          end
+
           private
 
-          def render_proto_message(message_name, package_name)
-            return render_proto_oneof(message_name, package_name) if abstract?
+          def render_proto_message(schema, message_name, package_name)
+            return render_proto_oneof(schema, message_name, package_name) if abstract?
 
             fields = proto_fields
+            active_field_names = fields.map { |schema_field, _| schema_field.name }
             documentation = ProtoDocumentation.comment_lines_for(doc_comment).map { |line| "#{line}\n" }.join
-            field_definitions = fields.each.with_index(1).map do |(schema_field, field), field_number|
-              repeated, field_type = proto_field_type_for(
+            field_definitions = fields.map do |schema_field, field|
+              repeated, field_type, field_comment = proto_field_type_for(
                 field.type,
                 package_name: package_name,
-                context_field_name: field.name
+                context_field_name: schema_field.name
               )
-              label = "repeated " if repeated
-              line = "  #{label}#{field_type} #{field.name} = #{field_number};"
-              field_documentation = ProtoDocumentation
-                .comment_lines_for(schema_field.doc_comment, indent: "  ")
-                .map { |comment_line| "#{comment_line}\n" }
-                .join
+              field_number = schema.field_number_for(
+                message_name: message_name,
+                type_name: name,
+                public_field_name: schema_field.name
+              )
+              label = schema.field_label_prefix(repeated: repeated)
+              line = "  #{label}#{field_type} #{schema_field.name} = #{field_number};"
+              comment_lines = field_comment_lines_for(schema_field.doc_comment, field_comment)
 
-              "#{field_documentation}#{line}"
+              [*comment_lines, line].join("\n")
+            end
+            schema.reserved_field_numbers_for(message_name, active_field_names).each do |field_name, field_number|
+              field_definitions << "  reserved #{field_number}; // Previously used by #{field_name}."
             end
 
+            body_sections = [ProtoDocumentation.join_definitions(field_definitions), *proto_list_wrapper_definitions(package_name)]
             <<~PROTO.chomp
               #{documentation}message #{message_name} {
-              #{field_definitions.join("\n")}
+              #{body_sections.join("\n\n")}
               }
             PROTO
           end
 
-          def render_proto_oneof(message_name, package_name)
+          def render_proto_oneof(schema, message_name, package_name)
             # @type var abstract_type: ::ElasticGraph::SchemaDefinition::Mixins::HasSubtypes
             abstract_type = _ = self
             documentation = ProtoDocumentation.comment_lines_for(doc_comment).map { |line| "#{line}\n" }.join
-            alternatives = abstract_type.recursively_resolve_subtypes.each.with_index(1).map do |subtype, field_number|
+            active_field_names = [] # : ::Array[::String]
+            alternatives = abstract_type.recursively_resolve_subtypes.map do |subtype|
               proto_subtype = _ = subtype
               field_name = Support::Casing.to_upper_snake(proto_subtype.proto_name).downcase
+              active_field_names << field_name
+              field_number = schema.field_number_for(
+                message_name: message_name,
+                type_name: name,
+                public_field_name: field_name
+              )
               "    #{proto_subtype.proto_type_reference(package_name)} #{field_name} = #{field_number};"
+            end
+            body_lines = ["  oneof #{ProtoConversions::ABSTRACT_TYPE_ONEOF_NAME} {", *alternatives, "  }"]
+            schema.reserved_field_numbers_for(message_name, active_field_names).each do |field_name, field_number|
+              body_lines << "  reserved #{field_number}; // Previously used by #{field_name}."
             end
 
             <<~PROTO.chomp
               #{documentation}message #{message_name} {
-                oneof value {
-              #{alternatives.join("\n")}
-                }
+              #{body_lines.join("\n")}
               }
             PROTO
           end
@@ -130,17 +182,53 @@ module ElasticGraph
             end
           end
 
+          # Renders a field's documentation and its type's format comment as the `//` lines that go
+          # above the field. Proto compilers attach these leading comments to the code they generate
+          # for the field, whereas a trailing comment on the field line is usually discarded.
+          def field_comment_lines_for(doc_comment, field_comment)
+            doc_lines = ProtoDocumentation.comment_lines_for(doc_comment, indent: "  ")
+            return doc_lines unless field_comment
+
+            format_lines = ProtoDocumentation.comment_lines_for(field_comment, indent: "  ")
+            return format_lines if doc_lines.empty?
+
+            doc_lines + ["  //"] + format_lines
+          end
+
+          def proto_list_wrapper_name(field_name, level, list_depth)
+            suffix = (list_depth == 2) ? "" : level
+            "#{Support::Casing.to_title(field_name)}List#{suffix}"
+          end
+
+          def proto_list_wrapper_definitions(package_name)
+            proto_fields.flat_map do |schema_field, field|
+              depth, base_type = ObjectInterfaceAndUnionExtension.list_depth_and_base_type(field.type)
+              (1...depth).map do |level|
+                proto_base_type = _ = base_type.resolved
+                element_type = if level == depth - 1
+                  proto_base_type.proto_type_reference(package_name)
+                else
+                  ".#{package_name}.#{proto_name}.#{proto_list_wrapper_name(schema_field.name, level + 1, depth)}"
+                end
+                [
+                  "  message #{proto_list_wrapper_name(schema_field.name, level, depth)} {",
+                  "    repeated #{element_type} #{ProtoConversions::LIST_WRAPPER_VALUES_FIELD_NAME} = 1;",
+                  "  }"
+                ].join("\n")
+              end
+            end
+          end
+
           def proto_field_type_for(type_ref, package_name:, context_field_name:)
             list_depth, base_type_ref = ObjectInterfaceAndUnionExtension.list_depth_and_base_type(type_ref)
 
-            if list_depth > 1
-              raise Errors::SchemaError, "Field `#{name}.#{context_field_name}` has type `#{type_ref.name}`, " \
-                "but Protocol Buffers cannot represent lists of lists directly. " \
-                "`elasticgraph-proto_ingestion` supports fields with at most one list level."
-            end
-
             proto_type = _ = base_type_ref.resolved
-            [list_depth == 1, proto_type.proto_type_reference(package_name)]
+            field_type = if list_depth > 1
+              ".#{package_name}.#{proto_name}.#{proto_list_wrapper_name(context_field_name, 1, list_depth)}"
+            else
+              proto_type.proto_type_reference(package_name)
+            end
+            [list_depth >= 1, field_type, proto_type.protobuf_field_comment]
           end
         end
       end

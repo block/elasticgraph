@@ -5,7 +5,7 @@ module ElasticGraph
         attr_reader index_template: DatastoreCore::IndexDefinition::RolloverIndexTemplate
 
         def initialize: (
-          DatastoreCore::_Client,
+          DatastoreCore::client,
           DatastoreCore::IndexDefinition::RolloverIndexTemplate,
           ::Hash[::String, untyped],
           io,
@@ -17,7 +17,7 @@ module ElasticGraph
 
         private
 
-        @datastore_client: DatastoreCore::_Client
+        @datastore_client: DatastoreCore::client
         @index_template: DatastoreCore::IndexDefinition::RolloverIndexTemplate
         @env_agnostic_index_config_parent: ::Hash[::String, untyped]
         @env_agnostic_index_config: ::Hash[::String, untyped]
@@ -32,10 +32,7 @@ module ElasticGraph
         @mapping_type_changes: ::Array[::String]?
         def mapping_type_changes: () -> ::Array[::String]
 
-        def has_mapping_updates?: () -> bool
-
-        @settings_updates: DatastoreCore::indexSettingsHash?
-        def settings_updates: () -> DatastoreCore::indexSettingsHash
+        def has_config_updates?: () -> bool
 
         @desired_mapping_for_update: DatastoreCore::indexMappingHash?
         def desired_mapping_for_update: () -> DatastoreCore::indexMappingHash
@@ -43,18 +40,18 @@ module ElasticGraph
         @desired_config_parent_for_update: ::Hash[::String, untyped]?
         def desired_config_parent_for_update: () -> ::Hash[::String, untyped]
 
-        def desired_mapping: () -> DatastoreCore::indexMappingHash
+        def aliases_for_update: () -> DatastoreCore::indexAliasesHash
 
-        @desired_settings: DatastoreCore::indexSettingsHash?
-        def desired_settings: () -> DatastoreCore::indexSettingsHash
+        def desired_aliases: () -> DatastoreCore::indexAliasesHash
+
+        def current_aliases: () -> DatastoreCore::indexAliasesHash
+
+        def desired_mapping: () -> DatastoreCore::indexMappingHash
 
         @desired_config_parent: ::Hash[::String, untyped]
         def desired_config_parent: () -> ::Hash[::String, untyped]
 
         def current_mapping: () -> DatastoreCore::indexMappingHash
-
-        @current_settings: DatastoreCore::indexSettingsHash?
-        def current_settings: () -> DatastoreCore::indexSettingsHash
 
         @current_config_parent: ::Hash[::String, untyped]
         def current_config_parent: () -> ::Hash[::String, untyped]

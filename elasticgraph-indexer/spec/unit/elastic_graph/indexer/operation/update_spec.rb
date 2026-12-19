@@ -8,6 +8,7 @@
 
 require "elastic_graph/constants"
 require "elastic_graph/indexer"
+require "elastic_graph/indexer/event"
 require "elastic_graph/indexer/operation/update"
 require "elastic_graph/spec_support/runtime_metadata_support"
 require "json"
@@ -15,17 +16,17 @@ require "json"
 module ElasticGraph
   class Indexer
     module Operation
-      RSpec.describe Update, :json_ingestion_schema_definition do
+      RSpec.describe Update, :json_ingestion_support do
         include SchemaArtifacts::RuntimeMetadata::RuntimeMetadataSupport
 
         let(:indexer) { build_indexer }
         let(:event) do
-          {
-            "op" => "upsert",
-            "id" => "3",
-            "type" => "Widget",
-            "version" => 1,
-            "record" => {
+          Event.new(
+            op: "upsert",
+            id: "3",
+            type: "Widget",
+            version: 1,
+            record: {
               "workspace_id" => "17",
               "workspace_ids" => ["17", "18", "19", "17", "17"],
               "name" => "thing1",
@@ -35,8 +36,10 @@ module ElasticGraph
                 "workspace_id" => "embedded_workspace_id",
                 "name" => "embedded_name"
               }
-            }
-          }
+            },
+            schema_version: 1,
+            ingestion_format: "json"
+          )
         end
 
         describe "#versioned?" do
@@ -70,7 +73,7 @@ module ElasticGraph
 
             expect(operations.size).to eq(1)
             expect(operations.flat_map(&:to_datastore_bulk)).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => ["thing1"]},
@@ -101,7 +104,7 @@ module ElasticGraph
             ))
 
             expect(operation.to_datastore_bulk).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: INDEX_DATA_UPDATE_SCRIPT_ID, params: {
                   "topLevelFields" => {"name" => "thing1"},
@@ -121,18 +124,20 @@ module ElasticGraph
 
           it "passes the nested `sourced_from` params through to the script, sourcing field values from the source event and the nested paths from the index's registered configuration" do
             indexer = indexer_with_nested_sourced_from_schema
-            stat_line_event = {
-              "op" => "upsert",
-              "id" => "stat_line1",
-              "type" => "StatLine",
-              "version" => 1,
-              "record" => {"id" => "stat_line1", "team_id" => "team1", "player_id" => "player1", "goals" => 50}
-            }
+            stat_line_event = Event.new(
+              op: "upsert",
+              id: "stat_line1",
+              type: "StatLine",
+              version: 1,
+              record: {"id" => "stat_line1", "team_id" => "team1", "player_id" => "player1", "goals" => 50},
+              schema_version: 1,
+              ingestion_format: "json"
+            )
             operations = operations_for_indexer(indexer, event: stat_line_event, source_type: "StatLine", destination_type: "Team", destination_index: "teams")
 
             expect(operations.size).to eq(1)
             expect(operations.first.to_datastore_bulk).to eq [
-              {update: {_id: "team1", _index: "teams", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "team1", _index: "teams", retry_on_conflict: 5}},
               {
                 script: {id: INDEX_DATA_UPDATE_SCRIPT_ID, params: {
                   "topLevelFields" => {},
@@ -156,14 +161,67 @@ module ElasticGraph
             ]
           end
 
-          it "returns no datastore bulk actions if the source document lacks the id field of the update target" do
+          it "returns no datastore bulk actions if the source document omits the id field of the update target" do
             indexer = indexer_with_widget_workspace_index_definition do |index|
               # no customization
             end
+            record = event.record.except("workspace_id")
 
-            operations = operations_for_indexer(indexer, event: event.merge("record" => event.fetch("record").merge("workspace_id" => nil)))
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
 
-            expect(operations).to eq []
+          it "returns no datastore bulk actions if the source document nulls the id field of the update target" do
+            indexer = indexer_with_widget_workspace_index_definition do |index|
+              # no customization
+            end
+            record = event.record.merge("workspace_id" => nil)
+
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
+
+          it "returns no datastore bulk actions if a nested id's parent is absent" do
+            indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
+              # no customization
+            end
+            record = event.record.except("embedded_values")
+
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
+
+          it "returns no datastore bulk actions if a nested id's parent is null" do
+            indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
+              # no customization
+            end
+            record = event.record.merge("embedded_values" => nil)
+
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
+
+          it "returns no datastore bulk actions if a nested id's leaf is absent" do
+            indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
+              # no customization
+            end
+            record = event.record.merge("embedded_values" => {"name" => "embedded_name"})
+
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
+
+          it "returns no datastore bulk actions if a nested id's leaf is null" do
+            indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
+              # no customization
+            end
+            record = event.record.merge("embedded_values" => {"workspace_id" => nil})
+
+            expect(operations_for_indexer(indexer, event: event.with(record: record))).to eq []
+          end
+
+          it "still raises if a nested id's parent has a malformed non-object shape" do
+            indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
+              # no customization
+            end
+            malformed = event.with(record: event.record.merge("embedded_values" => "not an object"))
+
+            expect { operations_for_indexer(indexer, event: malformed) }.to raise_error(KeyError, /not a `Hash`/)
           end
 
           it "returns no datastore bulk actions if the source document has an empty string for the id field of the update target" do
@@ -171,7 +229,7 @@ module ElasticGraph
               # no customization
             end
 
-            operations = operations_for_indexer(indexer, event: event.merge("record" => event.fetch("record").merge("workspace_id" => "")))
+            operations = operations_for_indexer(indexer, event: event.with(record: event.record.merge("workspace_id" => "")))
 
             expect(operations).to eq []
           end
@@ -181,7 +239,7 @@ module ElasticGraph
               # no customization
             end
 
-            operations = operations_for_indexer(indexer, event: event.merge("record" => event.fetch("record").merge("workspace_id" => "  ")))
+            operations = operations_for_indexer(indexer, event: event.with(record: event.record.merge("workspace_id" => "  ")))
 
             expect(operations).to eq []
           end
@@ -191,11 +249,11 @@ module ElasticGraph
               # no customization
             end
 
-            operations = operations_for_indexer(indexer, event: event.merge("record" => event.fetch("record").merge("name" => nil)))
+            operations = operations_for_indexer(indexer, event: event.with(record: event.record.merge("name" => nil)))
 
             expect(operations.size).to eq(1)
             expect(operations.flat_map(&:to_datastore_bulk)).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => []},
@@ -209,6 +267,20 @@ module ElasticGraph
             ]
           end
 
+          it "uses the configured `conflict_retries` for `retry_on_conflict`" do
+            indexer = indexer_with_widget_workspace_index_definition(config_overrides: {conflict_retries: 15}) do |index|
+              # no customization
+            end
+
+            operations = operations_for_indexer(indexer)
+
+            expect(operations.flat_map(&:to_datastore_bulk).first).to eq({update: {
+              _id: "17",
+              _index: "widget_workspaces",
+              retry_on_conflict: 15
+            }})
+          end
+
           it "supports a nested id_source field" do
             indexer = indexer_with_widget_workspace_index_definition(id_source: "embedded_values.workspace_id") do |index|
               # no customization
@@ -218,7 +290,7 @@ module ElasticGraph
 
             expect(operations.size).to eq(1)
             expect(operations.flat_map(&:to_datastore_bulk)).to eq [
-              {update: {_id: "embedded_workspace_id", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "embedded_workspace_id", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => ["thing1"]},
@@ -245,7 +317,7 @@ module ElasticGraph
               "name" => dynamic_param_with(source_path: "some_field_that_is_not_in_record", cardinality: :one)
             }))
             expect(operation.to_datastore_bulk).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"embedded_values.missing_field" => [], "name" => nil},
@@ -274,7 +346,7 @@ module ElasticGraph
             }))
 
             expect(operation.to_datastore_bulk).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {
@@ -299,15 +371,15 @@ module ElasticGraph
               # no customization
             end
 
-            operations = operations_for_indexer(indexer, event: event.merge(
-              "record" => event.fetch("record").merge(
+            operations = operations_for_indexer(indexer, event: event.with(
+              record: event.record.merge(
                 "size" => 4.0
               )
             ))
 
             expect(operations.size).to eq(1)
             expect(operations.flat_map(&:to_datastore_bulk)).to match [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   # Float-typed integer values are coerced to true ints before indexing
@@ -331,7 +403,7 @@ module ElasticGraph
 
             expect(operations.size).to eq(3)
             expect(operations.flat_map(&:to_datastore_bulk)).to eq [
-              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "17", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => ["thing1"]},
@@ -342,7 +414,7 @@ module ElasticGraph
                 scripted_upsert: true,
                 upsert: {}
               },
-              {update: {_id: "18", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "18", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => ["thing1"]},
@@ -353,7 +425,7 @@ module ElasticGraph
                 scripted_upsert: true,
                 upsert: {}
               },
-              {update: {_id: "19", _index: "widget_workspaces", retry_on_conflict: Update::CONFLICT_RETRIES}},
+              {update: {_id: "19", _index: "widget_workspaces", retry_on_conflict: 5}},
               {
                 script: {id: operations.first.update_target.script_id, params: {
                   "topLevelFields" => {"name" => ["thing1"]},
@@ -370,7 +442,7 @@ module ElasticGraph
           context "when the derived index is a rollover index" do
             let(:event) do
               base = super()
-              base.merge("record" => base.fetch("record").merge(
+              base.with(record: base.record.merge(
                 "workspace_created_at" => "1995-04-23T00:23:45Z"
               ))
             end
@@ -385,7 +457,7 @@ module ElasticGraph
               expect(operations.flat_map(&:to_datastore_bulk).first).to eq({update: {
                 _id: "17",
                 _index: "widget_workspaces_rollover__1995",
-                retry_on_conflict: Update::CONFLICT_RETRIES
+                retry_on_conflict: 5
               }})
             end
           end
@@ -393,7 +465,7 @@ module ElasticGraph
           context "when the derived index uses custom routing" do
             let(:event) do
               base = super()
-              base.merge("record" => base.fetch("record").merge(
+              base.with(record: base.record.merge(
                 "num" => 3.0 # an integer-valued-float that the record preparer normalizes
               ))
             end
@@ -409,7 +481,7 @@ module ElasticGraph
                 _id: "17",
                 _index: "widget_workspaces",
                 routing: "embedded_name",
-                retry_on_conflict: Update::CONFLICT_RETRIES
+                retry_on_conflict: 5
               }})
             end
 
@@ -424,7 +496,7 @@ module ElasticGraph
                 _id: "17",
                 _index: "widget_workspaces",
                 routing: "3",
-                retry_on_conflict: Update::CONFLICT_RETRIES
+                retry_on_conflict: 5
               }})
             end
 
@@ -447,7 +519,7 @@ module ElasticGraph
                 _id: "17",
                 _index: "widget_workspaces",
                 routing: "17",
-                retry_on_conflict: Update::CONFLICT_RETRIES
+                retry_on_conflict: 5
               }})
             end
           end
@@ -460,9 +532,10 @@ module ElasticGraph
             Update.operations_for(
               event: event,
               destination_index_def: index_defs_by_name.fetch(destination_index),
-              record_preparer: indexer.record_preparer_factory.for_latest_json_schema_version,
+              record_preparer: latest_json_record_preparer_for(indexer),
               update_target: update_target,
-              destination_index_mapping: indexer.schema_artifacts.index_mappings_by_index_def_name.fetch(destination_index)
+              destination_index_mapping: indexer.schema_artifacts.index_mappings_by_index_def_name.fetch(destination_index),
+              conflict_retries: indexer.config.conflict_retries_for(destination_type)
             )
           end
 
@@ -617,14 +690,15 @@ module ElasticGraph
           be_a(Result).and have_attributes(operation_type: :update, **attributes)
         end
 
-        def update_with_update_target(update_target, doc_id: event.fetch("id"))
+        def update_with_update_target(update_target, doc_id: event.id)
           Update.new(
             event: event,
             prepared_record: nil,
             destination_index_def: nil,
             update_target: update_target,
             doc_id: doc_id,
-            destination_index_mapping: {}
+            destination_index_mapping: {},
+            conflict_retries: 5
           )
         end
       end

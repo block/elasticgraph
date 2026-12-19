@@ -141,12 +141,12 @@ See https://github.com/block/elasticgraph/pull/545 for an example PR.
 
 ## Maintaining Time Zones
 
-ElasticGraph maintains a [set of valid time zones](https://github.com/block/elasticgraph/blob/main/elasticgraph-graphql/lib/elastic_graph/graphql/scalar_coercion_adapters/valid_time_zones.rb),
+ElasticGraph maintains a [set of valid time zones](https://github.com/block/elasticgraph/blob/main/elasticgraph-support/lib/elastic_graph/support/valid_time_zones.rb),
 which is used to validate client-provided values for the `TimeZone` scalar type. The set is maintained and validated in a few ways:
 
-* [elasticgraph-graphql/script/dump_time_zones](https://github.com/block/elasticgraph/blob/main/elasticgraph-graphql/script/dump_time_zones)
+* [elasticgraph-support/script/dump_time_zones](https://github.com/block/elasticgraph/blob/main/elasticgraph-support/script/dump_time_zones)
   generates `valid_time_zones.rb` by querying the JVM (in order to match OpenSearch and Elasticsearch since they run on the JVM).
-* A [unit test](https://github.com/block/elasticgraph/blob/v1.0.0.rc3/elasticgraph-graphql/spec/unit/elastic_graph/graphql/scalar_coercion_adapters/time_zone_spec.rb#L90)
+* A [unit test](https://github.com/block/elasticgraph/blob/main/elasticgraph-support/spec/unit/elastic_graph/support/valid_time_zones_spec.rb)
   verifies that `valid_time_zones.rb` is up-to-date.
 * An [acceptance test](https://github.com/block/elasticgraph/blob/v1.0.0.rc3/elasticgraph-graphql/spec/acceptance/aggregations_spec.rb#L947)
   executes a GraphQL query using every time zone, to verify that all time zones accepted by our `TimeZone` scalar type are in fact handled
@@ -157,6 +157,25 @@ may begin to fail (e.g. once the updated `tzdata` file has landed on the GitHub 
 the new time zone (given that old OpenSearch and Elasticsearch docker images bundle a `tzdata` file that lacks it). See [this
 PR](https://github.com/block/elasticgraph/pull/710) for an example. Once it's handled by all supported datastore versions, we can stop
 ignoring it.
+
+## GitHub Actions Lockfile
+
+Our workflows are pinned through a [workflow lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles):
+[.github/workflows/actions.lock](https://github.com/block/elasticgraph/blob/main/.github/workflows/actions.lock) records the exact
+commit of every action that our workflows use, and GitHub checks it when each job starts. The `Verify actions.lock` step in
+`lint-workflows` fails the build when the lockfile is missing an entry or is out of date.
+
+Whenever you add a workflow, or add or change a `uses:` reference in one, regenerate the lockfile with the
+[gh-actions-lock](https://github.com/github/gh-actions-lock) CLI extension and commit the result along with your change:
+
+```bash
+gh extension install github/gh-actions-lock # first time only
+gh actions-lock
+gh actions-lock --verify
+```
+
+Don't edit `actions.lock` by hand. Dependabot updates the lockfile in its own GitHub Actions PRs (see below), so those need no
+extra steps.
 
 ## Dependabot
 
@@ -175,6 +194,9 @@ We have some custom tooling that hooks into Dependabot PRs and updates some othe
 * [workflows/update-gem-version-artifacts.yaml](https://github.com/block/elasticgraph/blob/main/.github/workflows/update-gem-version-artifacts.yaml)
   runs on Dependabot PRs. It runs `script/update_gem_constraints`, updates [rbs_collection.lock.yaml](https://github.com/block/elasticgraph/blob/main/rbs_collection.lock.yaml),
   and pushes a commit to the PR.
+* For GitHub Actions upgrades, Dependabot regenerates the matching entries in
+  [.github/workflows/actions.lock](https://github.com/block/elasticgraph/blob/main/.github/workflows/actions.lock) in the same PR, so no
+  extra tooling is needed. It only updates workflows that already have lockfile entries; new workflows need `gh actions-lock` (see above).
 
 Dependabot PRs can be reviewed and merged without the approval of another maintainer. Before merging, please:
 

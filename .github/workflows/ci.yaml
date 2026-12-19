@@ -78,21 +78,21 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@0dafeac902942906541bc140009cdbf32665b601 # v1.315.0
+        uses: ruby/setup-ruby@v1.335.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
 
       - name: Setup Docker Compose
-        uses: KengoTODA/actions-setup-docker-compose@477353946803dd64eaa44008b865b6bfc88cab4e # v1.2.4
+        uses: KengoTODA/actions-setup-docker-compose@v1.2.11
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
@@ -118,26 +118,30 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@v7.0.1
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@0dafeac902942906541bc140009cdbf32665b601 # v1.315.0
+        uses: ruby/setup-ruby@v1.335.0
         with:
           ruby-version: "4.0"
-          bundler-cache: true # runs 'bundle install' and caches installed gems automatically
+          # This job publishes images from main, so it must not restore a gem cache another run could have written.
+          bundler-cache: false
+
+      - name: Install gems
+        run: bundle install
 
       - name: Set up Docker Buildx
-        uses: docker/setup-buildx-action@bb05f3f5519dd87d3ba754cc423b652a5edd6d2c # v4.2.0
+        uses: docker/setup-buildx-action@v4.4.1
         with:
           driver: docker-container
 
       - name: Build OpenSearch image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: elasticgraph-local/lib/elastic_graph/local/opensearch
           file: elasticgraph-local/lib/elastic_graph/local/opensearch/Dockerfile
@@ -149,7 +153,7 @@ jobs:
             elasticgraph-opensearch-demo:latest
 
       - name: Build ElasticGraph image
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           file: config/docker_demo/Dockerfile
@@ -165,7 +169,7 @@ jobs:
 
       - name: Login to GitHub Container Registry
         if: success() && github.ref == 'refs/heads/main'
-        uses: docker/login-action@c99871dec2022cc055c062a10cc1a1310835ceb4 # v4.3.0
+        uses: docker/login-action@v4.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -173,7 +177,7 @@ jobs:
 
       - name: Push OpenSearch image
         if: success() && github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: elasticgraph-local/lib/elastic_graph/local/opensearch
           file: elasticgraph-local/lib/elastic_graph/local/opensearch/Dockerfile
@@ -187,7 +191,7 @@ jobs:
 
       - name: Push ElasticGraph image
         if: success() && github.ref == 'refs/heads/main'
-        uses: docker/build-push-action@53b7df96c91f9c12dcc8a07bcb9ccacbed38856a # v7.3.0
+        uses: docker/build-push-action@v7.4.0
         with:
           context: .
           file: config/docker_demo/Dockerfile
@@ -203,15 +207,16 @@ jobs:
       contents: read
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 
       - name: Checkout
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@v7.0.1
+
 
       - name: Install action-validator with asdf
-        uses: asdf-vm/actions/install@b7bcd026f18772e44fe1026d729e1611cc435d47 # v4.0.1
+        uses: asdf-vm/actions/install@v4.0.1
         with:
           tool_versions: |
             action-validator 0.5.1
@@ -233,7 +238,7 @@ jobs:
     needs: [ci-check, docker-demo, lint-workflows]
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 

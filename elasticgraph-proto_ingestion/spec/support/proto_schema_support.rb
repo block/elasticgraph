@@ -8,23 +8,78 @@
 
 require "elastic_graph/proto_ingestion/schema_definition/api_extension"
 require "elastic_graph/schema_definition/test_support"
+require "elastic_graph/spec_support/protoc"
+require "open3"
+require "tempfile"
 
 module ElasticGraph
   module ProtoIngestion
     module SchemaSupport
       include ElasticGraph::SchemaDefinition::TestSupport
 
+      def envelope_field_number_mapping(record_name)
+        {
+          "fields" => {"op" => 1, "id" => 2, "version" => 3, "latency_timestamps" => 4, record_name => 5},
+          "next_number" => 6
+        }
+      end
+
       def define_proto_schema(**options, &block)
         define_proto_schema_results(**options, &block).proto_schema
       end
 
-      def define_proto_schema_results(**options, &block)
-        define_schema(
+      # Defines a schema and returns its `Results`. When `VALIDATE_SCHEMA_ARTIFACTS` is set
+      # when this file loads, also verifies that its proto compiles. Pass the results of a previous
+      # `define_proto_schema_results` call as `prior_results` to seed the new schema with the
+      # field-number mappings the previous one generated, standing in for the
+      # `proto_field_numbers.yaml` file that `schema_artifacts:dump` would have written between
+      # the two schema definitions. (Loading that file is covered by
+      # `schema_artifact_manager_extension_spec` and `rake_tasks_spec`.) `prior_results` is the
+      # standard way to test mapping behavior; pass raw `proto_field_number_mappings:` only for
+      # scenarios a prior dump cannot produce (such as a hand-edited or invalid file).
+      def define_proto_schema_results(prior_results = nil, proto_field_number_mappings: nil, **options, &block)
+        mappings = proto_field_number_mappings || prior_results&.proto_field_number_mappings
+
+        results = define_schema(
           schema_element_name_form: :snake_case,
           extension_modules: [SchemaDefinition::APIExtension],
-          **options,
-          &block
-        )
+          **options
+        ) do |schema|
+          schema.state.proto_ingestion_state.field_number_mappings = mappings if mappings
+          block.call(schema)
+        end
+
+        results.proto_schema
+        results
+      end
+
+      PROTOC_BINARY = SpecSupport::Protoc::PROTOC_BINARY
+
+      def run_protoc(proto_schema, operation, input)
+        ::Tempfile.create(["schema", ".proto"]) do |schema_file|
+          schema_file.write(proto_schema)
+          schema_file.flush
+          directory = ::File.dirname(schema_file.path)
+          output, errors, status = ::Open3.capture3(
+            PROTOC_BINARY,
+            "--proto_path=#{directory}",
+            "--proto_path=#{::File.expand_path("../fixtures/proto", __dir__)}",
+            operation,
+            ::File.basename(schema_file.path),
+            stdin_data: input,
+            binmode: true,
+            chdir: directory
+          )
+          # simplecov:disable -- custom failure messages are only used during opt-in schema validation.
+          errors = yield(errors) if block_given?
+          # simplecov:enable
+          expect(status.success?).to be(true), errors
+          output
+        end
+      end
+
+      def proto_types_defined_in(proto)
+        proto.scan(/^(?:enum|message) (\w+) \{/).flatten
       end
 
       def proto_type_def_from(proto, type)
@@ -33,10 +88,10 @@ module ElasticGraph
         start_indices = lines.each_index.select { |index| definition_start.match?(lines.fetch(index)) }
 
         if start_indices.size >= 2
-          # :nocov: -- only executed when a mistake has been made; causes a failing test.
+          # simplecov:disable -- only executed when a mistake has been made; causes a failing test.
           raise Errors::SchemaError,
             "Expected to find 0 or 1 proto type definition for #{type}, but found #{start_indices.size}."
-          # :nocov:
+          # simplecov:enable
         end
 
         definition_start_index = start_indices.first
@@ -53,6 +108,32 @@ module ElasticGraph
         result_lines.join.strip
       end
     end
+
+    # simplecov:disable -- only enabled for opt-in schema validation.
+    if ENV["VALIDATE_SCHEMA_ARTIFACTS"]
+      module ValidateProtoSchemas
+        def define_proto_schema_results(...)
+          super.tap do |results|
+            proto = results.proto_schema
+            next if proto.empty?
+
+            run_protoc(proto, "--descriptor_set_out=#{::File::NULL}", "") do |errors|
+              <<~EOS
+                This test generated a protobuf schema that can't be compiled by protoc. The error[^1] is shown below.
+                Note that the extra protobuf compilation validation is not applied by default when you run tests locally.
+                The extra validation runs on CI (where we are OK with the slow down that produces), and you can opt into
+                it by passing `VALIDATE_SCHEMA_ARTIFACTS=1` when running your tests.
+
+                [^1]: #{errors}
+              EOS
+            end
+          end
+        end
+
+        SchemaSupport.prepend(self)
+      end
+    end
+    # simplecov:enable
 
     RSpec.configure do |config|
       config.include SchemaSupport, :proto_schema

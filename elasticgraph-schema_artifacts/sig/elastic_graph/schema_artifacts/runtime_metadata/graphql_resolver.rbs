@@ -3,21 +3,21 @@ module ElasticGraph
     module RuntimeMetadata
       class GraphQLResolverSupertype
         attr_reader needs_lookahead: bool
-        attr_reader resolver_ref: ::Hash[::String, ::String]
+        attr_reader resolver_ref: extensionRefHash
 
         def initialize: (
           needs_lookahead: bool,
-          resolver_ref: ::Hash[::String, ::String]
+          resolver_ref: extensionRefHash
         ) -> void
 
         def with: (
           ?needs_lookahead: bool,
-          ?resolver_ref: ::Hash[::String, ::String]
+          ?resolver_ref: extensionRefHash
         ) -> instance
 
         def self.new:
-          (needs_lookahead: bool, resolver_ref: ::Hash[::String, ::String]) -> instance
-          | (bool, ::Hash[::String, ::String]) -> instance
+          (needs_lookahead: bool, resolver_ref: extensionRefHash) -> instance
+          | (bool, extensionRefHash) -> instance
       end
 
       class GraphQLResolver < GraphQLResolverSupertype
@@ -49,7 +49,7 @@ module ElasticGraph
     def resolve: (
       field: ElasticGraph::GraphQL::Schema::Field,
       object: untyped,
-      context: ::GraphQL::Query::Context,
+      context: ElasticGraph::GraphQL::QueryContext,
       args: ::Hash[::String, untyped],
       lookahead: ::GraphQL::Execution::Lookahead
     ) { () -> ElasticGraph::GraphQL::DatastoreQuery } -> untyped
@@ -59,7 +59,7 @@ module ElasticGraph
     def resolve: (
       field: ElasticGraph::GraphQL::Schema::Field,
       object: untyped,
-      context: ::GraphQL::Query::Context,
+      context: ElasticGraph::GraphQL::QueryContext,
       args: ::Hash[::String, untyped]
     ) -> untyped
   end

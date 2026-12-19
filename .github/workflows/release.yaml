@@ -37,19 +37,24 @@ jobs:
     steps:
       # Set up
       - name: Harden Runner
-        uses: step-security/harden-runner@9af89fc71515a100421586dfdb3dc9c984fbf411 # v2.19.4
+        uses: step-security/harden-runner@v2.22.3
         with:
           egress-policy: audit
 
       - name: Checkout Git Repo
-        uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+        uses: actions/checkout@v7.0.1
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@0dafeac902942906541bc140009cdbf32665b601 # v1.315.0
+        uses: ruby/setup-ruby@v1.335.0
         with:
           working-directory: config/release
-          bundler-cache: true
+          # A release must not restore a gem cache another run could have written.
+          bundler-cache: false
           ruby-version: ruby
+
+      - name: Install release gems
+        working-directory: config/release
+        run: bundle install
 
       - name: Setup Git Config
         # https://github.com/orgs/community/discussions/26560#discussioncomment-3531273
@@ -89,7 +94,7 @@ jobs:
 
       # Release
       - name: Release to rubygems.org
-        uses: rubygems/release-gem@052cc82692552de3ef2b81fd670e41d13cba8092 # v1.4.0
+        uses: rubygems/release-gem@v1.4.1
         with:
           await-release: ${{ ! inputs.dry-run }}
 
@@ -101,7 +106,7 @@ jobs:
       # Note: this must come after we release the gem because it resets git back to the same SHA we started on
       # (before bumping the version), but the RubyGems release depends on the version having been bumped.
       - name: Create pull request for the version bump
-        uses: peter-evans/create-pull-request@5f6978faf089d4d20b00c7766989d076bb2fc7f1 # v8.1.1
+        uses: peter-evans/create-pull-request@v8.1.1
         with:
           sign-commits: false
           branch: release-v${{ inputs.version }}
@@ -125,8 +130,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
 
       - name: Create GitHub Release
-        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
-        with:
-          draft: true
-          generateReleaseNotes: true
-          tag: v${{ inputs.version }}
+        run: gh release create "v${VERSION}" --draft --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ inputs.version }}

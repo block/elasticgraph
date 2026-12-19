@@ -139,6 +139,9 @@ module ElasticGraph
         :as_date_time, :as_date, :as_time_of_day, :as_day_of_week,
         # Date/time grouping aggregation arguments
         :offset, :amount, :unit, :time_zone, :truncation_unit,
+        # Geographic grouping fields and arguments.
+        :as_geo_tile, :zoom_level, :x, :y, :map_center_point, :bounds, :corners,
+        :north, :south, :east, :west, :northwest, :northeast, :southwest, :southeast,
         # For aggregation counts.
         :approximate_value, :exact_value, :upper_bound,
         # For pagination.
@@ -151,7 +154,7 @@ module ElasticGraph
         :query, :phrase, :query_with_prefix, :allowed_edits_per_term, :require_all_terms,
         # Aggregated values field names:
         :exact_min, :exact_max, :approximate_min, :approximate_max, :approximate_avg, :approximate_sum, :exact_sum,
-        :approximate_distinct_value_count
+        :approximate_distinct_value_count, :approximate_percentile, :percentile
       )
     end
   end

@@ -7,6 +7,8 @@
 # frozen_string_literal: true
 
 require "elastic_graph/errors"
+require "elastic_graph/proto_ingestion/proto_conversions"
+require "elastic_graph/proto_ingestion/runtime_metadata/type"
 require "elastic_graph/proto_ingestion/schema_definition/schema_elements/proto_documentation"
 require "elastic_graph/support/casing"
 
@@ -42,8 +44,8 @@ module ElasticGraph
           # Renders this enum's protobuf definition.
           #
           # @return [String]
-          def to_proto(_package_name)
-            render_proto_enum
+          def to_proto(schema, _package_name)
+            render_proto_enum(schema)
           end
 
           # Returns the schema types referenced by this definition.
@@ -67,11 +69,39 @@ module ElasticGraph
             ".#{package_name}.#{proto_name}"
           end
 
+          # Enum types render their own protobuf definition, so they never require an import.
+          #
+          # @return [nil]
+          def protobuf_import
+            nil
+          end
+
+          # Enum values are self-describing, so fields of this type get no format comment.
+          # Only scalar types document a format.
+          #
+          # @return [nil]
+          def protobuf_field_comment
+            nil
+          end
+
           # Returns the package-level prefix applied to this enum's protobuf values.
           #
           # @return [String]
           def proto_enum_value_prefix
-            @proto_enum_value_prefix ||= Support::Casing.to_upper_snake(name)
+            @proto_enum_value_prefix ||= ProtoConversions.enum_value_prefix(name)
+          end
+
+          # Returns names that removing the protobuf enum value prefix cannot recover.
+          #
+          # @return [RuntimeMetadata::Type]
+          def proto_ingestion_metadata
+            non_standard_enum_values_by_name = values_by_name.values.filter_map do |raw_value|
+              value = raw_value # : ::ElasticGraph::SchemaDefinition::SchemaElements::EnumValue & EnumValueExtension
+              proto_name = value.proto_name(proto_enum_value_prefix)
+              [proto_name, value.name] unless ProtoConversions.enum_value_to_eg_name(proto_name, proto_enum_value_prefix) == value.name
+            end.to_h
+
+            RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: non_standard_enum_values_by_name, scalar: nil)
           end
 
           # @private
@@ -83,17 +113,22 @@ module ElasticGraph
 
           private
 
-          def render_proto_enum
+          def render_proto_enum(schema)
             documentation = ProtoDocumentation.comment_lines_for(doc_comment).map { |line| "#{line}\n" }.join
-            values = [proto_zero_value] + values_by_name.values
-            value_definitions = values.each.with_index.map do |raw_value, number|
+            values = values_by_name.values
+            value_numbers = schema.enum_value_numbers_for(proto_name, values_by_name.keys)
+            value_definitions = [proto_zero_value.to_proto(0, proto_enum_value_prefix: proto_enum_value_prefix)]
+            value_definitions.concat(values.map do |raw_value|
               value = raw_value # : ::ElasticGraph::SchemaDefinition::SchemaElements::EnumValue & EnumValueExtension
-              value.to_proto(number, proto_enum_value_prefix: proto_enum_value_prefix)
+              value.to_proto(value_numbers.fetch(value.name), proto_enum_value_prefix: proto_enum_value_prefix)
+            end)
+            schema.reserved_enum_value_numbers_for(proto_name, values_by_name.keys).each do |value_name, value_number|
+              value_definitions << "  reserved #{value_number}; // Previously used by #{value_name}."
             end
 
             <<~PROTO.chomp
               #{documentation}enum #{proto_name} {
-              #{value_definitions.join("\n")}
+              #{ProtoDocumentation.join_definitions(value_definitions)}
               }
             PROTO
           end

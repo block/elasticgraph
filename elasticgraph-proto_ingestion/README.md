@@ -1,7 +1,9 @@
 # ElasticGraph::ProtoIngestion
 
 An ElasticGraph extension that supports ingesting Protocol Buffer data into ElasticGraph.
-Currently it generates `proto3` Protocol Buffers schema artifacts from ElasticGraph schemas.
+It generates a Protocol Buffers schema artifact and provides an ingestion adapter for the indexer.
+The schema artifact is `proto3` by default and can be `proto2`, and supports arbitrary file-level header lines (such
+as `option` declarations).
 
 ## Dependency Diagram
 
@@ -12,9 +14,16 @@ graph LR;
     classDef externalGemStyle fill:#E0EFFF,stroke:#70A1D7,color:#2980B9;
     elasticgraph-proto_ingestion["elasticgraph-proto_ingestion"];
     class elasticgraph-proto_ingestion targetGemStyle;
+    elasticgraph-indexer["elasticgraph-indexer"];
+    elasticgraph-proto_ingestion --> elasticgraph-indexer;
+    class elasticgraph-indexer otherEgGemStyle;
     elasticgraph-support["elasticgraph-support"];
     elasticgraph-proto_ingestion --> elasticgraph-support;
     class elasticgraph-support otherEgGemStyle;
+    google-protobuf["google-protobuf"];
+    elasticgraph-proto_ingestion --> google-protobuf;
+    class google-protobuf externalGemStyle;
+    click google-protobuf href "https://rubygems.org/gems/google-protobuf" "Open on RubyGems.org" _blank;
 ```
 
 ## Usage
@@ -72,9 +81,81 @@ ElasticGraph.define_schema do |schema|
 end
 ```
 
-After running `bundle exec rake schema_artifacts:dump`, ElasticGraph will generate `schema.proto`.
+After running `bundle exec rake schema_artifacts:dump`, ElasticGraph will generate a `schema.proto`
+schema artifact, and will maintain a `proto_field_numbers.yaml` file alongside your schema definition.
+
+## Ingestion Adapter
+
+The schema extension registers a `proto` ingestion adapter with the indexer. It accepts
+`ElasticGraph::Indexer::Event` instances with `ingestion_format: "proto"`, `schema_version: nil`,
+and a protobuf message as `record`, decoded with the message types of the same `schema.proto` artifact.
+Decoding the transport payload into those events is up to the caller.
+
+The adapter prepares records for indexing:
+
+- Optional fields keep explicit zero, `false`, and empty-string values. An absent repeated field is an empty list.
+- GraphQL non-null fields are not enforced. Every generated field is optional, and an event does not say which
+  schema version its publisher used, so an event from an older publisher can omit a field that is non-null today.
+- When an event updates a document, the document's routing value must be non-blank, and its rollover timestamp
+  must be present (and, for a `Date`, valid).
 
 ## Schema Definition API
+
+### Protobuf Syntax (`proto2` / `proto3`)
+
+`proto_schema_artifacts` emits `proto3` by default. Pass `syntax: :proto2` to emit a proto2 file
+instead (every field is then labeled `optional` or `repeated`). This is useful when the generated
+messages need to reference proto2 types — for example, `protoc` forbids a `proto3` message from
+referencing a `proto2` enum:
+
+```ruby
+# in config/schema/protobuf.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.proto_schema_artifacts package_name: "myapp.events.v1", syntax: :proto2
+end
+```
+
+Field numbers are unaffected by the syntax, so switching an existing schema between `proto2` and
+`proto3` preserves the meaning of every field. One encoding detail does differ: `proto3` packs
+repeated numeric fields by default, and `proto2` does not. ElasticGraph has no per-field option
+for this, and never emits the `[packed=true]` field option that turns packing on under `proto2`.
+Protobuf parsers accept both encodings for repeated numeric fields under either syntax, so data
+written before a switch still decodes correctly.
+
+### Custom Header Lines
+
+Pass `header_lines:` an array of strings to inject file-level lines (such as `option` declarations)
+verbatim, as a contiguous section immediately after the `package` declaration. This lets you set
+language-specific options without the gem baking in any particular convention. Each element
+renders as one line, so no element can contain a newline:
+
+```ruby
+# in config/schema/protobuf.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.proto_schema_artifacts(
+    package_name: "myapp.events.v1",
+    header_lines: [
+      %(option java_package = "com.myapp.events";),
+      "option java_multiple_files = true;"
+    ]
+  )
+end
+```
+
+produces:
+
+```text
+syntax = "proto3";
+
+package myapp.events.v1;
+
+option java_package = "com.myapp.events";
+option java_multiple_files = true;
+
+// ...messages...
+```
 
 ### Custom Scalar Types
 
@@ -93,28 +174,167 @@ ElasticGraph.define_schema do |schema|
 end
 ```
 
+A custom scalar can also map to an externally defined proto type. Pass `import:` with the path of
+the proto file that defines the type:
+
+```ruby
+# in config/schema/duration.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.scalar_type "Duration" do |t|
+    t.mapping type: "keyword"
+    t.json_schema type: "string"
+    t.protobuf type: "google.protobuf.Duration", import: "google/protobuf/duration.proto"
+  end
+end
+```
+
+The generated `schema.proto` then contains `import "google/protobuf/duration.proto";`. ElasticGraph
+emits the import only when a generated message uses the scalar. The `import:` value must be the
+path of a `.proto` file.
+
+`field_comment:` documents the expected format on each generated field. This is useful when the
+proto type is wider than the ElasticGraph type:
+
+```ruby
+# in config/schema/phone_number.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.scalar_type "PhoneNumber" do |t|
+    t.mapping type: "keyword"
+    t.json_schema type: "string"
+    t.protobuf type: "string", field_comment: "Must be an E.164 phone number."
+  end
+end
+```
+
+A `PhoneNumber` field then renders as:
+
+```protobuf
+// Must be an E.164 phone number.
+string phone_number = 1;
+```
+
+The comment goes above the field, below the field's own doc comment, because proto compilers
+attach these leading comments to the code they generate for the field. A `field_comment:` can
+span multiple lines. The option is named `field_comment:` rather than `comment:` because a scalar
+type has no proto representation of its own to comment on; the comment applies to each field of
+that type.
+
+### Overriding a Built-in Scalar
+
+Use `on_built_in_types` to change the protobuf type of a built-in scalar. For example, map
+`DateTime` to `string` to keep the original UTC offset of each event:
+
+```ruby
+# in config/schema/protobuf.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.on_built_in_types do |type|
+    type.protobuf type: "string", field_comment: "Must be formatted as an ISO 8601 timestamp." if type.name == "DateTime"
+  end
+end
+```
+
+Each call to `protobuf` replaces the full protobuf configuration. The override above omits
+`import:`, so the scalar no longer requires `google/protobuf/timestamp.proto`. The generated event
+envelope still requires that import for its latency timestamps. An override that omits
+`field_comment:` likewise drops the built-in comment.
+
 ## Type Mappings
 
 The generated `schema.proto` uses these built-in scalar mappings:
 
-| ElasticGraph Type | Protobuf Type |
-|-------------------|------------|
-| `Boolean`         | `bool`     |
-| `Cursor`          | `string`   |
-| `Date`            | `string`   |
-| `DateTime`        | `string`   |
-| `Float`           | `double`   |
-| `ID`              | `string`   |
-| `Int`             | `int32`    |
-| `JsonSafeLong`    | `int64`    |
-| `LocalTime`       | `string`   |
-| `LongString`      | `int64`    |
-| `String`          | `string`   |
-| `TimeZone`        | `string`   |
-| `Untyped`         | `string`   |
+| ElasticGraph Type | Protobuf Type               |
+|-------------------|-----------------------------|
+| `Boolean`         | `bool`                      |
+| `Cursor`          | `string`                    |
+| `Date`            | `string`                    |
+| `DateTime`        | `google.protobuf.Timestamp` |
+| `Float`           | `double`                    |
+| `ID`              | `string`                    |
+| `Int`             | `int32`                     |
+| `JsonSafeLong`    | `int64`                     |
+| `LocalTime`       | `string`                    |
+| `LongString`      | `int64`                     |
+| `String`          | `string`                    |
+| `TimeZone`        | `string`                    |
+| `Untyped`         | `string`                    |
 
 Additionally:
+- `DateTime` uses the [well-known `Timestamp` type](https://protobuf.dev/reference/protobuf/google.protobuf/#timestamp);
+  `schema.proto` imports `google/protobuf/timestamp.proto` automatically. Note that a `Timestamp`
+  is a UTC instant, so a publisher's original UTC offset is not preserved.
+- `string`-typed temporal scalars (`Date`, `LocalTime`, `TimeZone`) are wider than the
+  ElasticGraph types they carry, so generated fields of these types document the expected format
+  in a comment above the field (e.g. `// Must be formatted as an ISO 8601 date, e.g. "2024-11-25".`).
+  Values are validated when events are ingested, just as with JSON ingestion.
 - List types become `repeated` fields.
-- Lists of lists (e.g. `[[Float!]!]!`) are not supported because Protocol Buffers cannot represent
-  them directly. Schema artifact generation raises an error identifying the unsupported field.
+- Nested lists use generated wrapper messages with a repeated `values` field at each inner level.
+- Singular fields use `optional` in proto2 and proto3, preserving explicit zero, false, and empty string values.
+- Repeated fields cannot distinguish a null list from an empty list or represent null elements. An empty wrapper represents an empty inner list.
 - Enum types generate `enum` definitions whose values are prefixed with the enum type name in `UPPER_SNAKE_CASE`, including a zero-valued `*_UNSPECIFIED` entry.
+
+## Stable Field Numbers
+
+`schema_artifacts:dump` automatically reads and writes `proto_field_numbers.yaml`,
+stored alongside your schema definition (as a sibling of the file `path_to_schema`
+points to). Existing numbers stay fixed even if field or enum value order changes. New fields,
+`oneof` alternatives, and enum values use their type's stored `next_number`, so gaps below that
+cursor are never filled:
+
+```yaml
+messages:
+  Widget:
+    fields:
+      id: 1
+      display_name: 2
+    next_number: 3
+```
+
+Unlike the schema artifacts--which are safe to delete and regenerate at any time--this
+file is part of your schema definition: it is an input to `schema.proto` generation.
+While prototyping, you may delete it and regenerate it to reset the number assignments.
+Once generated protos have been used to serialize data or consumed by another codebase,
+however, you must not delete and regenerate it or the original number assignments will be
+lost. Commit it to version control alongside your schema definition; `schema_artifacts:check`
+reports it as out of date when your schema has changed but the file has not been dumped,
+so CI will catch a forgotten dump.
+
+The file is safe to hand-edit (e.g. when resolving a merge conflict), but it is strictly
+validated: unknown keys, non-integer numbers, out-of-range numbers, and duplicate numbers
+are all rejected at dump time rather than silently reassigning numbers.
+
+Alternatives inside generated interface and union `oneof` blocks use the same stable
+message-field mappings, so adding or removing a concrete subtype does not renumber the
+remaining alternatives.
+
+Removed fields and `oneof` alternatives remain in the sidecar. Their numbers are explicitly
+reserved in `schema.proto`, with comments recording the prior names, while every generated
+message includes a comment identifying its next field number. If a removed field or alternative
+is restored under the same name, it reuses its original number and is no longer reserved.
+
+Both `schema.proto` and the sidecar use public GraphQL field names. Index field names,
+including `name_in_index` overrides, are not part of the protobuf wire schema or its
+stable-numbering state.
+
+If a field is renamed with `field.renamed_from`, `elasticgraph-proto_ingestion` reuses the
+existing field number under the new public field name.
+
+## Stable Enum Value Numbers
+
+Enum value numbers are pinned the same way, in an `enums` section of the sidecar. Existing
+values keep their numbers when other values are added or removed, new values claim the stored
+`next_number`, and removed values keep their numbers reserved so they are never reused
+(number `0` is always the generated `*_UNSPECIFIED` value). `schema.proto` explicitly reserves
+each removed value number, includes a comment recording its prior name, and identifies the next
+value number for each enum:
+
+```yaml
+enums:
+  WidgetColor:
+    values:
+      RED: 1
+      BLUE: 2
+    next_number: 3
+```

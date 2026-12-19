@@ -27,6 +27,7 @@ json_schema_version: 1
         - CoachProfile
         - Company
         - Component
+        - ComponentDesign
         - DirectWholesaler
         - ElectricalPart
         - GeneralManagerProfile
@@ -71,6 +72,10 @@ json_schema_version: 1
           event was published. ElasticGraph will use the JSON schema matching this
           version to process the event.
         const: 1
+      ingestion_format:
+        description: The format used to encode this event.
+        type: string
+        default: json
       message_id:
         description: The optional ID of the message containing this event from whatever
           messaging system is being used between the publisher and the ElasticGraph
@@ -422,6 +427,42 @@ json_schema_version: 1
     - part_ids
     - owner_ids
     - owner_id
+  ComponentDesign:
+    type: object
+    properties:
+      id:
+        allOf:
+        - "$ref": "#/$defs/ID"
+        - maxLength: 8191
+        ElasticGraph:
+          type: ID!
+          nameInIndex: id
+      component_id:
+        anyOf:
+        - allOf:
+          - "$ref": "#/$defs/ID"
+          - maxLength: 8191
+        - type: 'null'
+        ElasticGraph:
+          type: ID
+          nameInIndex: component_id
+      designer_name:
+        anyOf:
+        - allOf:
+          - "$ref": "#/$defs/String"
+          - maxLength: 8191
+        - type: 'null'
+        ElasticGraph:
+          type: String
+          nameInIndex: designer_name
+      __typename:
+        type: string
+        const: ComponentDesign
+        default: ComponentDesign
+    required:
+    - id
+    - component_id
+    - designer_name
   Date:
     type: string
     format: date
@@ -999,6 +1040,12 @@ json_schema_version: 1
     required:
     - x
     - "y"
+  SeasonResult:
+    type: string
+    enum:
+    - WON_CHAMPIONSHIP
+    - MADE_PLAYOFFS
+    - MISSED_PLAYOFFS
   Size:
     type: string
     enum:
@@ -1035,11 +1082,13 @@ json_schema_version: 1
     type: object
     properties:
       sponsor_id:
-        allOf:
-        - "$ref": "#/$defs/ID"
-        - maxLength: 8191
+        anyOf:
+        - allOf:
+          - "$ref": "#/$defs/ID"
+          - maxLength: 8191
+        - type: 'null'
         ElasticGraph:
-          type: ID!
+          type: ID
           nameInIndex: sponsor_id
       annual_total:
         "$ref": "#/$defs/Money"
@@ -1352,6 +1401,13 @@ json_schema_version: 1
         ElasticGraph:
           type: TeamRecord
           nameInIndex: the_record
+      result:
+        anyOf:
+        - "$ref": "#/$defs/SeasonResult"
+        - type: 'null'
+        ElasticGraph:
+          type: SeasonResult
+          nameInIndex: result
       year:
         anyOf:
         - "$ref": "#/$defs/Int"
@@ -1396,6 +1452,13 @@ json_schema_version: 1
         ElasticGraph:
           type: Boolean
           nameInIndex: was_shortened
+      stadium_location:
+        anyOf:
+        - "$ref": "#/$defs/GeoLocation"
+        - type: 'null'
+        ElasticGraph:
+          type: GeoLocation
+          nameInIndex: stadium_location
       players_nested:
         type: array
         items:
@@ -1416,12 +1479,14 @@ json_schema_version: 1
         default: TeamSeason
     required:
     - record
+    - result
     - year
     - notes
     - count
     - started_at
     - won_games_at
     - was_shortened
+    - stadium_location
     - players_nested
     - players_object
   Untyped:

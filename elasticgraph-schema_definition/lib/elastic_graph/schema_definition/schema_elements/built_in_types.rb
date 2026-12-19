@@ -7,7 +7,6 @@
 # frozen_string_literal: true
 
 require "elastic_graph/constants"
-require "elastic_graph/graphql/scalar_coercion_adapters/valid_time_zones"
 require "elastic_graph/schema_artifacts/runtime_metadata/enum"
 
 module ElasticGraph
@@ -146,6 +145,15 @@ module ElasticGraph
       # GeoLocation
       # : Geographic coordinates representing a location on the Earth's surface.
       #
+      # GeoTile
+      # : A tile in the Web Mercator XYZ grid. Its coordinates identify a cell, not a fixed ground distance.
+      #
+      # GeoTileBounds
+      # : The geographic bounds of a Web Mercator XYZ tile. Tiles do not cross the antimeridian.
+      #
+      # GeoTileCorners
+      # : The geographic locations of the four corners of a Web Mercator XYZ tile.
+      #
       # PageInfo
       # : Provides information about the specific fetched page. This implements the
       #   `PageInfo` specification from the [Relay GraphQL Cursor Connections
@@ -181,6 +189,7 @@ module ElasticGraph
           register_custom_elastic_graph_scalars
           register_enum_types
           register_date_and_time_grouped_by_types
+          register_geo_grouped_by_types
           register_standard_elastic_graph_types
           register_standard_graphql_resolvers
           register_root_query_type
@@ -681,7 +690,7 @@ module ElasticGraph
             t.customize_aggregated_values_type do |avt|
               # not nullable, since sum(empty_set) == 0
               avt.field names.approximate_sum, "Float!", graphql_only: true do |f|
-                f.runtime_metadata_computation_detail empty_bucket_value: 0, function: :sum
+                f.computes :sum
 
                 f.documentation <<~EOS
                   The sum of the field values within this grouping.
@@ -701,7 +710,7 @@ module ElasticGraph
               end
 
               avt.field names.approximate_avg, "Float", graphql_only: true do |f|
-                f.runtime_metadata_computation_detail empty_bucket_value: nil, function: :avg
+                f.computes :avg
 
                 f.documentation <<~EOS
                   The average (mean) of the field values within this grouping.
@@ -711,6 +720,8 @@ module ElasticGraph
                   outside the `JsonSafeLong` range (#{format_number(JSON_SAFE_LONG_MIN)} to #{format_number(JSON_SAFE_LONG_MAX)}).
                 EOS
               end
+
+              define_approximate_percentile_on_aggregated_values(avt, "Float")
             end
           end
 
@@ -791,7 +802,7 @@ module ElasticGraph
             EOS
 
             t.customize_aggregated_values_type do |avt|
-              define_exact_min_max_and_approx_avg_on_aggregated_values(avt, "Date") do |adjective:, full_name:|
+              define_temporal_aggregated_values(avt, "Date") do |adjective:, full_name:|
                 <<~EOS
                   So long as the grouping contains at least one non-null value for the
                   underlying indexed field, this will return an exact non-null value.
@@ -827,7 +838,7 @@ module ElasticGraph
             end
 
             t.customize_aggregated_values_type do |avt|
-              define_exact_min_max_and_approx_avg_on_aggregated_values(avt, "DateTime") do |adjective:, full_name:|
+              define_temporal_aggregated_values(avt, "DateTime") do |adjective:, full_name:|
                 <<~EOS
                   So long as the grouping contains at least one non-null value for the
                   underlying indexed field, this will return an exact non-null value.
@@ -893,7 +904,7 @@ module ElasticGraph
             t.mapping type: "date", format: "HH:mm:ss||HH:mm:ss.S||HH:mm:ss.SS||HH:mm:ss.SSS"
 
             t.customize_aggregated_values_type do |avt|
-              define_exact_min_max_and_approx_avg_on_aggregated_values(avt, "LocalTime") do |adjective:, full_name:|
+              define_temporal_aggregated_values(avt, "LocalTime") do |adjective:, full_name:|
                 <<~EOS
                   So long as the grouping contains at least one non-null value for the
                   underlying indexed field, this will return an exact non-null value.
@@ -1004,7 +1015,7 @@ module ElasticGraph
             t.customize_aggregated_values_type do |avt|
               # not nullable, since sum(empty_set) == 0
               avt.field names.approximate_sum, "Float!", graphql_only: true do |f|
-                f.runtime_metadata_computation_detail empty_bucket_value: 0, function: :sum
+                f.computes :sum
 
                 f.documentation <<~EOS
                   The (approximate) sum of the field values within this grouping.
@@ -1016,7 +1027,7 @@ module ElasticGraph
               end
 
               avt.field names.exact_sum, "JsonSafeLong", graphql_only: true do |f|
-                f.runtime_metadata_computation_detail empty_bucket_value: 0, function: :sum
+                f.computes :sum
 
                 f.documentation <<~EOS
                   The exact sum of the field values within this grouping, if it fits in a `JsonSafeLong`.
@@ -1045,7 +1056,7 @@ module ElasticGraph
                 names.exact_max => [:max, "maximum", names.approximate_max, "largest"]
               }.each do |exact_name, (func, full_name, approx_name, adjective)|
                 avt.field approx_name, "LongString", graphql_only: true do |f|
-                  f.runtime_metadata_computation_detail empty_bucket_value: nil, function: func
+                  f.computes func
 
                   f.documentation <<~EOS
                     The #{full_name} of the field values within this grouping.
@@ -1060,7 +1071,7 @@ module ElasticGraph
               end
 
               avt.field names.approximate_avg, "Float", graphql_only: true do |f|
-                f.runtime_metadata_computation_detail empty_bucket_value: nil, function: :avg
+                f.computes :avg
 
                 f.documentation <<~EOS
                   The average (mean) of the field values within this grouping.
@@ -1070,6 +1081,8 @@ module ElasticGraph
                   to #{format_number(JSON_SAFE_LONG_MAX)}).
                 EOS
               end
+
+              define_approximate_percentile_on_aggregated_values(avt, "Float")
             end
           end
         end
@@ -1424,7 +1437,105 @@ module ElasticGraph
           end
         end
 
+        # Registers the geographic grouping operation and its tile, bounds, and corner output types.
+        def register_geo_grouped_by_types
+          register_framework_object_type schema_def_state.type_ref("GeoLocation").as_grouped_by.name do |t|
+            t.documentation "Offers geographic grouping representations for a location."
+            t.resolve_fields_with :object_with_lookahead
+            t.override_runtime_metadata(elasticgraph_category: :geo_location_grouped_by_object)
+
+            t.field names.as_geo_tile, "GeoTile", graphql_only: true do |f|
+              f.resolve_with :as_geo_tile
+
+              f.documentation <<~EOS
+                Groups locations into Web Mercator [XYZ tiles](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames). Missing locations produce a `null` tile.
+                Points beyond ±85.0511° latitude are grouped into the northernmost or southernmost row,
+                so a point can be outside the bounds of the tile it is grouped into.
+                Boundary points are assigned to the tile to the east or south, subject to datastore coordinate encoding.
+              EOS
+
+              f.argument names.zoom_level, "Int!" do |a|
+                a.documentation <<~EOS
+                  The Web Mercator zoom level, from #{GEO_TILE_ZOOM_LEVELS.min} through #{GEO_TILE_ZOOM_LEVELS.max}.
+                  At zoom level z, the map has 2^z rows and 2^z columns. Increasing the zoom level by 1
+                  doubles both, producing four times as many tiles.
+                EOS
+                a.default 7
+              end
+            end
+          end
+
+          register_framework_object_type "GeoTile" do |t|
+            t.documentation "A tile in the Web Mercator XYZ grid. Its coordinates identify a cell, not a fixed ground distance."
+            t.resolve_fields_with :object_without_lookahead
+
+            t.field names.zoom_level, "Int!", graphql_only: true do |f|
+              f.documentation "The zoom level of the tile, from #{GEO_TILE_ZOOM_LEVELS.min} through #{GEO_TILE_ZOOM_LEVELS.max}."
+            end
+
+            {names.x => "west to east", names.y => "north to south"}.each do |name, direction|
+              t.field name, "Int!", graphql_only: true do |f|
+                f.documentation "The zero-based tile coordinate, counted #{direction}, from 0 through 2^zoomLevel - 1."
+              end
+            end
+
+            t.field names.map_center_point, "GeoLocation!", graphql_only: true do |f|
+              f.documentation <<~EOS
+                The center of the tile as drawn on a Web Mercator map, not the average record location or the midpoint
+                of the tile's latitude bounds. These differ noticeably only at low zoom levels: for tile 1/0/0,
+                the map center point is at about 66.51° latitude, but the bounds midpoint is at about 42.53°.
+              EOS
+            end
+
+            t.field names.bounds, "GeoTileBounds!", graphql_only: true do |f|
+              f.documentation "The geographic bounds of the tile. Web Mercator excludes the poles and stops at approximately ±85.0511°."
+            end
+
+            t.field names.corners, "GeoTileCorners!", graphql_only: true do |f|
+              f.documentation "The four corners of the tile, calculated from its geographic bounds."
+            end
+          end
+
+          register_framework_object_type "GeoTileBounds" do |t|
+            t.resolve_fields_with :object_without_lookahead
+            t.documentation "The geographic bounds of a Web Mercator XYZ tile. Tiles do not cross the antimeridian."
+
+            {
+              names.north => "latitude of the northern",
+              names.south => "latitude of the southern",
+              names.east => "longitude of the eastern",
+              names.west => "longitude of the western"
+            }.each do |name, description|
+              t.field name, "Float!", graphql_only: true do |f|
+                f.documentation "The #{description} boundary of the tile."
+              end
+            end
+          end
+
+          register_framework_object_type "GeoTileCorners" do |t|
+            t.resolve_fields_with :object_without_lookahead
+            t.documentation "The geographic locations of the four corners of a Web Mercator XYZ tile."
+
+            {
+              names.northwest => "northwest",
+              names.northeast => "northeast",
+              names.southwest => "southwest",
+              names.southeast => "southeast"
+            }.each do |name, description|
+              t.field name, "GeoLocation!", graphql_only: true do |f|
+                f.documentation "The #{description} corner of the tile."
+              end
+            end
+          end
+        end
+
         def register_standard_graphql_resolvers
+          require(require_path = "elastic_graph/graphql/aggregation/resolvers/as_geo_tile")
+          schema_def_api.register_graphql_resolver :as_geo_tile,
+            GraphQL::Aggregation::Resolvers::AsGeoTile,
+            defined_at: require_path,
+            built_in: true
+
           require(require_path = "elastic_graph/graphql/resolvers/get_record_field_value")
           schema_def_api.register_graphql_resolver :get_record_field_value,
             GraphQL::Resolvers::GetRecordFieldValue,
@@ -1532,7 +1643,7 @@ module ElasticGraph
           scalar_type.customize_aggregated_values_type do |t|
             # not nullable, since sum(empty_set) == 0
             t.field names.approximate_sum, "Float!", graphql_only: true do |f|
-              f.runtime_metadata_computation_detail empty_bucket_value: 0, function: :sum
+              f.computes :sum
 
               f.documentation <<~EOS
                 The (approximate) sum of the field values within this grouping.
@@ -1544,7 +1655,7 @@ module ElasticGraph
             end
 
             t.field names.exact_sum, long_type, graphql_only: true do |f|
-              f.runtime_metadata_computation_detail empty_bucket_value: 0, function: :sum
+              f.computes :sum
 
               f.documentation <<~EOS
                 The exact sum of the field values within this grouping, if it fits in a `#{long_type}`.
@@ -1563,7 +1674,7 @@ module ElasticGraph
             end
 
             t.field names.approximate_avg, "Float", graphql_only: true do |f|
-              f.runtime_metadata_computation_detail empty_bucket_value: nil, function: :avg
+              f.computes :avg
 
               f.documentation <<~EOS
                 The average (mean) of the field values within this grouping.
@@ -1573,18 +1684,41 @@ module ElasticGraph
                 to #{format_number(JSON_SAFE_LONG_MAX)}).
               EOS
             end
+
+            define_approximate_percentile_on_aggregated_values(t, "Float")
           end
         end
 
-        def define_exact_min_max_and_approx_avg_on_aggregated_values(aggregated_values_type, scalar_type, &block)
+        def define_temporal_aggregated_values(aggregated_values_type, scalar_type, &block)
           define_exact_min_and_max_on_aggregated_values(aggregated_values_type, scalar_type, &block)
 
           aggregated_values_type.field names.approximate_avg, scalar_type, graphql_only: true do |f|
-            f.runtime_metadata_computation_detail empty_bucket_value: nil, function: :avg
+            f.computes :avg
 
             f.documentation <<~EOS
               The average (mean) of the field values within this grouping.
               The returned value will be rounded to the nearest `#{scalar_type}` value.
+            EOS
+          end
+
+          define_approximate_percentile_on_aggregated_values(aggregated_values_type, scalar_type)
+        end
+
+        def define_approximate_percentile_on_aggregated_values(aggregated_values_type, scalar_type)
+          aggregated_values_type.field names.approximate_percentile, scalar_type, graphql_only: true do |f|
+            f.computes :percentile
+
+            f.argument names.percentile, "Float!" do |a|
+              a.documentation "The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile)."
+            end
+
+            f.documentation <<~EOS
+              An approximate percentile of the field values within this grouping.
+
+              Percentiles are computed using an approximate algorithm, so the returned value may not be
+              exact. Request a specific percentile via the `#{names.percentile}` argument (e.g.
+              `#{names.percentile}: 50` for the median). To request multiple percentiles in a single query,
+              use a GraphQL alias for each: `p50: #{names.approximate_percentile}(#{names.percentile}: 50)`.
             EOS
           end
         end
@@ -1597,7 +1731,7 @@ module ElasticGraph
             discussion = yield(adjective: adjective, full_name: full_name)
 
             aggregated_values_type.field name, scalar_type, graphql_only: true do |f|
-              f.runtime_metadata_computation_detail empty_bucket_value: nil, function: func
+              f.computes func
 
               f.documentation ["The #{full_name} of the field values within this grouping.", discussion].compact.join("\n\n")
             end

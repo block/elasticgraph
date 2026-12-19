@@ -7,6 +7,7 @@
 # frozen_string_literal: true
 
 require "elastic_graph/datastore_core"
+require "elastic_graph/errors"
 require "elastic_graph/indexer/config"
 require "elastic_graph/support/from_yaml_file"
 
@@ -30,6 +31,7 @@ module ElasticGraph
       config:,
       datastore_core:,
       datastore_router: nil,
+      ingestion_adapters_by_format: nil,
       monotonic_clock: nil,
       clock: nil
     )
@@ -37,6 +39,7 @@ module ElasticGraph
       @datastore_core = datastore_core
       @logger = datastore_core.logger
       @datastore_router = datastore_router
+      @injected_ingestion_adapters_by_format = ingestion_adapters_by_format
       @schema_artifacts = @datastore_core.schema_artifacts
       @monotonic_clock = monotonic_clock
       @clock = clock || ::Time
@@ -56,11 +59,9 @@ module ElasticGraph
       end
     end
 
-    def record_preparer_factory
-      @record_preparer_factory ||= begin
-        require "elastic_graph/indexer/record_preparer"
-        RecordPreparer::Factory.new(schema_artifacts)
-      end
+    # The ingestion adapters available for processing events, keyed by format.
+    def ingestion_adapters_by_format
+      @ingestion_adapters_by_format ||= @injected_ingestion_adapters_by_format || {}
     end
 
     def processor
@@ -78,14 +79,21 @@ module ElasticGraph
 
     def operation_factory
       @operation_factory ||= begin
+        if ingestion_adapters_by_format.empty?
+          raise Errors::ConfigError, "No ingestion adapters are available. Enable an ingestion format extension " \
+            "in your schema definition and regenerate the schema artifacts, or configure `indexer.extension_modules` " \
+            "with an extension module that registers an ingestion adapter."
+        end
+
         require "elastic_graph/indexer/operation/factory"
         Operation::Factory.new(
           schema_artifacts: schema_artifacts,
           index_definitions_by_graphql_type: datastore_core.index_definitions_by_graphql_type,
-          record_preparer_factory: record_preparer_factory,
+          ingestion_adapters_by_format: ingestion_adapters_by_format,
           logger: datastore_core.logger,
           skip_derived_indexing_type_updates: config.skip_derived_indexing_type_updates,
-          configure_record_validator: nil
+          skip_record_validation_percents_by_type: config.skip_record_validation_percents_by_type,
+          conflict_retries_for: ->(type) { config.conflict_retries_for(type) }
         )
       end
     end

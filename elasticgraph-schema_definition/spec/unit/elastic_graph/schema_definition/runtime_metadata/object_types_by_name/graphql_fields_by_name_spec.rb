@@ -87,6 +87,34 @@ module ElasticGraph
         })
       end
 
+      it "dumps the aggregation function recorded by `computes`" do
+        metadata = object_type_metadata_for "Widget" do |s|
+          s.object_type "Widget" do |t|
+            t.field "id", "ID"
+            t.field "total", "Int", graphql_only: true do |f|
+              f.computes :sum
+            end
+          end
+        end
+
+        expect(metadata.graphql_fields_by_name.fetch("total").computation_function).to eq :sum
+      end
+
+      it "raises an error when `computes` is given an unregistered function name, since the query engine would have no adapter for it" do
+        expect {
+          object_type_metadata_for "Widget" do |s|
+            s.object_type "Widget" do |t|
+              t.field "id", "ID"
+              t.field "total", "Int", graphql_only: true do |f|
+                f.computes :not_a_real_function
+              end
+            end
+          end
+        }.to raise_error Errors::SchemaError, a_string_including(
+          "`Widget.total` has an unregistered aggregation function: `not_a_real_function`."
+        )
+      end
+
       it "raises an error when a custom `Query` field lacks a resolver, as it won't be resolvable by elasticgraph-graphql" do
         expect {
           object_type_metadata_for "Query" do |s|
@@ -277,9 +305,9 @@ module ElasticGraph
         expect(missing_runtime_metadata).to be_empty
 
         missing_count_name_in_index = has_runtime_metadata.reject do |type|
-          # :nocov: -- some branches of the line below are only covered when the test fails.
+          # simplecov:disable -- some branches of the line below are only covered when the test fails.
           object_types_by_name.fetch(type).graphql_fields_by_name.dig("count")&.name_in_index == LIST_COUNTS_FIELD
-          # :nocov:
+          # simplecov:enable
         end
 
         expect(missing_count_name_in_index).to be_empty

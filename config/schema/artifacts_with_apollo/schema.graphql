@@ -266,6 +266,11 @@ type AddressGroupedBy {
   full_address: String
 
   """
+  Offers the different grouping options for the `geo_location` value within this group.
+  """
+  geo_location: GeoLocationGroupedBy
+
+  """
   The `timestamps` field value for this group.
   """
   timestamps: AddressTimestampsGroupedBy
@@ -874,369 +879,6 @@ input CoachListFilterInput {
   not: CoachListFilterInput
 }
 
-type CoachProfile @key(fields: "id") {
-  annual_salary: Int
-  coach_id: ID
-  id: ID!
-  team_formed_on: Date
-  team_id: ID
-  team_league: String
-}
-
-"""
-Type used to perform aggregation computations on `CoachProfile` fields.
-"""
-type CoachProfileAggregatedValues {
-  """
-  Computed aggregate values for the `annual_salary` field.
-  """
-  annual_salary: IntAggregatedValues
-
-  """
-  Computed aggregate values for the `coach_id` field.
-  """
-  coach_id: NonNumericAggregatedValues
-
-  """
-  Computed aggregate values for the `id` field.
-  """
-  id: NonNumericAggregatedValues
-
-  """
-  Computed aggregate values for the `team_formed_on` field.
-  """
-  team_formed_on: DateAggregatedValues
-
-  """
-  Computed aggregate values for the `team_id` field.
-  """
-  team_id: NonNumericAggregatedValues
-
-  """
-  Computed aggregate values for the `team_league` field.
-  """
-  team_league: NonNumericAggregatedValues
-}
-
-"""
-Return type representing a bucket of `CoachProfile` documents for an aggregations query.
-"""
-type CoachProfileAggregation {
-  """
-  Provides computed aggregated values over all `CoachProfile` documents in an aggregation bucket.
-  """
-  aggregated_values: CoachProfileAggregatedValues
-
-  """
-  The count of `CoachProfile` documents in an aggregation bucket.
-  """
-  count: JsonSafeLong!
-
-  """
-  Used to specify the `CoachProfile` fields to group by. The returned values identify each aggregation bucket.
-  """
-  grouped_by: CoachProfileGroupedBy
-}
-
-"""
-Represents a paginated collection of `CoachProfileAggregation` results.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Connection-Types) for more info.
-"""
-type CoachProfileAggregationConnection {
-  """
-  Wraps a specific `CoachProfileAggregation` to pair it with its pagination cursor.
-  """
-  edges: [CoachProfileAggregationEdge!]!
-
-  """
-  The list of `CoachProfileAggregation` results.
-  """
-  nodes: [CoachProfileAggregation!]!
-
-  """
-  Provides pagination-related information.
-  """
-  page_info: PageInfo!
-}
-
-"""
-Represents a specific `CoachProfileAggregation` in the context of a `CoachProfileAggregationConnection`,
-providing access to both the `CoachProfileAggregation` and query-specific information such as the pagination `Cursor`.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Edge-Types) for more info.
-"""
-type CoachProfileAggregationEdge {
-  """
-  The `Cursor` of this `CoachProfileAggregation`. This can be passed in the next query as
-  a `before` or `after` argument to continue paginating from this `CoachProfileAggregation`.
-  """
-  cursor: Cursor
-
-  """
-  The `CoachProfileAggregation` of this edge.
-  """
-  node: CoachProfileAggregation
-}
-
-"""
-Represents a paginated collection of `CoachProfile` results.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Connection-Types) for more info.
-"""
-type CoachProfileConnection {
-  """
-  Wraps a specific `CoachProfile` to pair it with its pagination cursor.
-  """
-  edges: [CoachProfileEdge!]!
-
-  """
-  The list of `CoachProfile` results.
-  """
-  nodes: [CoachProfile!]!
-
-  """
-  Provides pagination-related information.
-  """
-  page_info: PageInfo!
-
-  """
-  The total number of edges available in this connection to paginate over.
-  """
-  total_edge_count: JsonSafeLong!
-}
-
-"""
-Represents a specific `CoachProfile` in the context of a `CoachProfileConnection`,
-providing access to both the `CoachProfile` and query-specific information such as the pagination `Cursor`.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Edge-Types) for more info.
-"""
-type CoachProfileEdge {
-  """
-  All search highlights for this `CoachProfile`, indicating where in the indexed document the query matched.
-  """
-  all_highlights: [SearchHighlight!]!
-
-  """
-  The `Cursor` of this `CoachProfile`. This can be passed in the next query as
-  a `before` or `after` argument to continue paginating from this `CoachProfile`.
-  """
-  cursor: Cursor
-
-  """
-  Specific search highlights for this `CoachProfile`, providing matching snippets for the requested fields.
-  """
-  highlights: CoachProfileHighlights
-
-  """
-  The `CoachProfile` of this edge.
-  """
-  node: CoachProfile
-}
-
-"""
-Input type used to specify filters on `CoachProfile` fields.
-
-Will match all documents if passed as an empty object (or as `null`).
-"""
-input CoachProfileFilterInput {
-  """
-  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
-
-  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `CoachProfileFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
-  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
-
-  When `null` or an empty list is passed, matches all documents.
-  """
-  all_of: [CoachProfileFilterInput!]
-
-  """
-  Used to filter on the `annual_salary` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  annual_salary: IntFilterInput
-
-  """
-  Matches records where any of the provided sub-filters evaluate to true.
-  This works just like an OR operator in SQL.
-
-  When `null` is passed, matches all documents.
-  When an empty list is passed, this part of the filter matches no documents.
-  """
-  any_of: [CoachProfileFilterInput!]
-
-  """
-  Used to filter on the `coach_id` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  coach_id: IDFilterInput
-
-  """
-  Used to filter on the `id` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  id: IDFilterInput
-
-  """
-  Matches records where the provided sub-filter evaluates to false.
-  This works just like a NOT operator in SQL.
-
-  When `null` or an empty object is passed, matches no documents.
-  """
-  not: CoachProfileFilterInput
-
-  """
-  Used to filter on the `team_formed_on` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_formed_on: DateFilterInput
-
-  """
-  Used to filter on the `team_id` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_id: IDFilterInput
-
-  """
-  Used to filter on the `team_league` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_league: StringFilterInput
-}
-
-"""
-Type used to specify the `CoachProfile` fields to group by for aggregations.
-"""
-type CoachProfileGroupedBy {
-  """
-  The `annual_salary` field value for this group.
-  """
-  annual_salary: Int
-
-  """
-  The `coach_id` field value for this group.
-  """
-  coach_id: ID
-
-  """
-  Offers the different grouping options for the `team_formed_on` value within this group.
-  """
-  team_formed_on: DateGroupedBy
-
-  """
-  The `team_id` field value for this group.
-  """
-  team_id: ID
-
-  """
-  The `team_league` field value for this group.
-  """
-  team_league: String
-}
-
-"""
-Type used to request desired `CoachProfile` search highlight fields.
-"""
-type CoachProfileHighlights {
-  """
-  Search highlights for the `coach_id`, providing snippets of the matching text.
-  """
-  coach_id: [String!]!
-
-  """
-  Search highlights for the `id`, providing snippets of the matching text.
-  """
-  id: [String!]!
-
-  """
-  Search highlights for the `team_id`, providing snippets of the matching text.
-  """
-  team_id: [String!]!
-
-  """
-  Search highlights for the `team_league`, providing snippets of the matching text.
-  """
-  team_league: [String!]!
-}
-
-"""
-Enumerates the ways `CoachProfile`s can be sorted.
-"""
-enum CoachProfileSortOrderInput {
-  """
-  Sorts ascending by the `annual_salary` field.
-  """
-  annual_salary_ASC
-
-  """
-  Sorts descending by the `annual_salary` field.
-  """
-  annual_salary_DESC
-
-  """
-  Sorts ascending by the `coach_id` field.
-  """
-  coach_id_ASC
-
-  """
-  Sorts descending by the `coach_id` field.
-  """
-  coach_id_DESC
-
-  """
-  Sorts ascending by the `id` field.
-  """
-  id_ASC
-
-  """
-  Sorts descending by the `id` field.
-  """
-  id_DESC
-
-  """
-  Sorts ascending by the `team_formed_on` field.
-  """
-  team_formed_on_ASC
-
-  """
-  Sorts descending by the `team_formed_on` field.
-  """
-  team_formed_on_DESC
-
-  """
-  Sorts ascending by the `team_id` field.
-  """
-  team_id_ASC
-
-  """
-  Sorts descending by the `team_id` field.
-  """
-  team_id_DESC
-
-  """
-  Sorts ascending by the `team_league` field.
-  """
-  team_league_ASC
-
-  """
-  Sorts descending by the `team_league` field.
-  """
-  team_league_DESC
-}
-
 enum Color {
   BLUE
   GREEN
@@ -1391,6 +1033,7 @@ type Company implements NamedInventor @key(fields: "id") {
 
 type Component implements NamedEntity @key(fields: "id") {
   created_at: DateTime!
+  designer_name: String
   dollar_widget: Widget
   id: ID!
   name: String
@@ -1649,6 +1292,11 @@ type ComponentAggregatedValues {
   created_at: DateTimeAggregatedValues
 
   """
+  Computed aggregate values for the `designer_name` field.
+  """
+  designer_name: NonNumericAggregatedValues
+
+  """
   Computed aggregate values for the `id` field.
   """
   id: NonNumericAggregatedValues
@@ -1850,6 +1498,13 @@ input ComponentFilterInput {
   created_at: DateTimeFilterInput
 
   """
+  Used to filter on the `designer_name` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  designer_name: StringFilterInput
+
+  """
   Used to filter on the `id` field.
 
   When `null` or an empty object is passed, matches all documents.
@@ -1931,9 +1586,30 @@ type ComponentGroupedBy {
   created_at: DateTimeGroupedBy
 
   """
+  The `designer_name` field value for this group.
+  """
+  designer_name: String
+
+  """
+  The individual value from `owners` for this group.
+
+  Note: `owners` is a collection field, but selecting this field will group on individual values of `owners`.
+  That means that a document may be grouped into multiple aggregation groupings (i.e. when its `owners`
+  field has multiple values) leading to some data duplication in the response. However, if a value shows
+  up in `owners` multiple times for a single document, that document will only be included in the group
+  once.
+  """
+  listed_owner: ComponentOwner
+
+  """
   The `name` field value for this group.
   """
   name: String
+
+  """
+  The `owner` field value for this group.
+  """
+  owner: ComponentOwner
 
   """
   The `position` field value for this group.
@@ -1965,6 +1641,11 @@ type ComponentGroupedBy {
 Type used to request desired `Component` search highlight fields.
 """
 type ComponentHighlights {
+  """
+  Search highlights for the `designer_name`, providing snippets of the matching text.
+  """
+  designer_name: [String!]!
+
   """
   Search highlights for the `id`, providing snippets of the matching text.
   """
@@ -2071,6 +1752,16 @@ enum ComponentSortOrderInput {
   Sorts descending by the `created_at` field.
   """
   created_at_DESC
+
+  """
+  Sorts ascending by the `designer_name` field.
+  """
+  designer_name_ASC
+
+  """
+  Sorts descending by the `designer_name` field.
+  """
+  designer_name_DESC
 
   """
   Sorts ascending by the `id` field.
@@ -2437,6 +2128,22 @@ type DateAggregatedValues @shareable {
   approximate_distinct_value_count: JsonSafeLong
 
   """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): Date
+
+  """
   The maximum of the field values within this grouping.
 
   So long as the grouping contains at least one non-null value for the
@@ -2752,6 +2459,22 @@ type DateTimeAggregatedValues @shareable {
   it usually differs from the true distinct value count by less than 7%.
   """
   approximate_distinct_value_count: JsonSafeLong
+
+  """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): DateTime
 
   """
   The maximum of the field values within this grouping.
@@ -4061,6 +3784,22 @@ type FloatAggregatedValues @shareable {
   approximate_distinct_value_count: JsonSafeLong
 
   """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): Float
+
+  """
   The sum of the field values within this grouping.
 
   As with all double-precision `Float` values, operations are subject to floating-point loss
@@ -4281,337 +4020,6 @@ type GeneralManagerHighlights {
   name: [String!]!
 }
 
-type GeneralManagerProfile @key(fields: "id") {
-  annual_salary: Int
-  id: ID!
-  team_formed_on: Date
-  team_id: ID
-  team_league: String
-}
-
-"""
-Type used to perform aggregation computations on `GeneralManagerProfile` fields.
-"""
-type GeneralManagerProfileAggregatedValues {
-  """
-  Computed aggregate values for the `annual_salary` field.
-  """
-  annual_salary: IntAggregatedValues
-
-  """
-  Computed aggregate values for the `id` field.
-  """
-  id: NonNumericAggregatedValues
-
-  """
-  Computed aggregate values for the `team_formed_on` field.
-  """
-  team_formed_on: DateAggregatedValues
-
-  """
-  Computed aggregate values for the `team_id` field.
-  """
-  team_id: NonNumericAggregatedValues
-
-  """
-  Computed aggregate values for the `team_league` field.
-  """
-  team_league: NonNumericAggregatedValues
-}
-
-"""
-Return type representing a bucket of `GeneralManagerProfile` documents for an aggregations query.
-"""
-type GeneralManagerProfileAggregation {
-  """
-  Provides computed aggregated values over all `GeneralManagerProfile` documents in an aggregation bucket.
-  """
-  aggregated_values: GeneralManagerProfileAggregatedValues
-
-  """
-  The count of `GeneralManagerProfile` documents in an aggregation bucket.
-  """
-  count: JsonSafeLong!
-
-  """
-  Used to specify the `GeneralManagerProfile` fields to group by. The returned values identify each aggregation bucket.
-  """
-  grouped_by: GeneralManagerProfileGroupedBy
-}
-
-"""
-Represents a paginated collection of `GeneralManagerProfileAggregation` results.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Connection-Types) for more info.
-"""
-type GeneralManagerProfileAggregationConnection {
-  """
-  Wraps a specific `GeneralManagerProfileAggregation` to pair it with its pagination cursor.
-  """
-  edges: [GeneralManagerProfileAggregationEdge!]!
-
-  """
-  The list of `GeneralManagerProfileAggregation` results.
-  """
-  nodes: [GeneralManagerProfileAggregation!]!
-
-  """
-  Provides pagination-related information.
-  """
-  page_info: PageInfo!
-}
-
-"""
-Represents a specific `GeneralManagerProfileAggregation` in the context of a `GeneralManagerProfileAggregationConnection`,
-providing access to both the `GeneralManagerProfileAggregation` and
-query-specific information such as the pagination `Cursor`.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Edge-Types) for more info.
-"""
-type GeneralManagerProfileAggregationEdge {
-  """
-  The `Cursor` of this `GeneralManagerProfileAggregation`. This can be passed in the next query as
-  a `before` or `after` argument to continue paginating from this `GeneralManagerProfileAggregation`.
-  """
-  cursor: Cursor
-
-  """
-  The `GeneralManagerProfileAggregation` of this edge.
-  """
-  node: GeneralManagerProfileAggregation
-}
-
-"""
-Represents a paginated collection of `GeneralManagerProfile` results.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Connection-Types) for more info.
-"""
-type GeneralManagerProfileConnection {
-  """
-  Wraps a specific `GeneralManagerProfile` to pair it with its pagination cursor.
-  """
-  edges: [GeneralManagerProfileEdge!]!
-
-  """
-  The list of `GeneralManagerProfile` results.
-  """
-  nodes: [GeneralManagerProfile!]!
-
-  """
-  Provides pagination-related information.
-  """
-  page_info: PageInfo!
-
-  """
-  The total number of edges available in this connection to paginate over.
-  """
-  total_edge_count: JsonSafeLong!
-}
-
-"""
-Represents a specific `GeneralManagerProfile` in the context of a `GeneralManagerProfileConnection`,
-providing access to both the `GeneralManagerProfile` and query-specific information such as the pagination `Cursor`.
-
-See the [Relay GraphQL Cursor Connections
-Specification](https://relay.dev/graphql/connections.htm#sec-Edge-Types) for more info.
-"""
-type GeneralManagerProfileEdge {
-  """
-  All search highlights for this `GeneralManagerProfile`, indicating where in the indexed document the query matched.
-  """
-  all_highlights: [SearchHighlight!]!
-
-  """
-  The `Cursor` of this `GeneralManagerProfile`. This can be passed in the next query as
-  a `before` or `after` argument to continue paginating from this `GeneralManagerProfile`.
-  """
-  cursor: Cursor
-
-  """
-  Specific search highlights for this `GeneralManagerProfile`, providing matching snippets for the requested fields.
-  """
-  highlights: GeneralManagerProfileHighlights
-
-  """
-  The `GeneralManagerProfile` of this edge.
-  """
-  node: GeneralManagerProfile
-}
-
-"""
-Input type used to specify filters on `GeneralManagerProfile` fields.
-
-Will match all documents if passed as an empty object (or as `null`).
-"""
-input GeneralManagerProfileFilterInput {
-  """
-  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
-
-  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `GeneralManagerProfileFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
-  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
-
-  When `null` or an empty list is passed, matches all documents.
-  """
-  all_of: [GeneralManagerProfileFilterInput!]
-
-  """
-  Used to filter on the `annual_salary` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  annual_salary: IntFilterInput
-
-  """
-  Matches records where any of the provided sub-filters evaluate to true.
-  This works just like an OR operator in SQL.
-
-  When `null` is passed, matches all documents.
-  When an empty list is passed, this part of the filter matches no documents.
-  """
-  any_of: [GeneralManagerProfileFilterInput!]
-
-  """
-  Used to filter on the `id` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  id: IDFilterInput
-
-  """
-  Matches records where the provided sub-filter evaluates to false.
-  This works just like a NOT operator in SQL.
-
-  When `null` or an empty object is passed, matches no documents.
-  """
-  not: GeneralManagerProfileFilterInput
-
-  """
-  Used to filter on the `team_formed_on` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_formed_on: DateFilterInput
-
-  """
-  Used to filter on the `team_id` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_id: IDFilterInput
-
-  """
-  Used to filter on the `team_league` field.
-
-  When `null` or an empty object is passed, matches all documents.
-  """
-  team_league: StringFilterInput
-}
-
-"""
-Type used to specify the `GeneralManagerProfile` fields to group by for aggregations.
-"""
-type GeneralManagerProfileGroupedBy {
-  """
-  The `annual_salary` field value for this group.
-  """
-  annual_salary: Int
-
-  """
-  Offers the different grouping options for the `team_formed_on` value within this group.
-  """
-  team_formed_on: DateGroupedBy
-
-  """
-  The `team_id` field value for this group.
-  """
-  team_id: ID
-
-  """
-  The `team_league` field value for this group.
-  """
-  team_league: String
-}
-
-"""
-Type used to request desired `GeneralManagerProfile` search highlight fields.
-"""
-type GeneralManagerProfileHighlights {
-  """
-  Search highlights for the `id`, providing snippets of the matching text.
-  """
-  id: [String!]!
-
-  """
-  Search highlights for the `team_id`, providing snippets of the matching text.
-  """
-  team_id: [String!]!
-
-  """
-  Search highlights for the `team_league`, providing snippets of the matching text.
-  """
-  team_league: [String!]!
-}
-
-"""
-Enumerates the ways `GeneralManagerProfile`s can be sorted.
-"""
-enum GeneralManagerProfileSortOrderInput {
-  """
-  Sorts ascending by the `annual_salary` field.
-  """
-  annual_salary_ASC
-
-  """
-  Sorts descending by the `annual_salary` field.
-  """
-  annual_salary_DESC
-
-  """
-  Sorts ascending by the `id` field.
-  """
-  id_ASC
-
-  """
-  Sorts descending by the `id` field.
-  """
-  id_DESC
-
-  """
-  Sorts ascending by the `team_formed_on` field.
-  """
-  team_formed_on_ASC
-
-  """
-  Sorts descending by the `team_formed_on` field.
-  """
-  team_formed_on_DESC
-
-  """
-  Sorts ascending by the `team_id` field.
-  """
-  team_id_ASC
-
-  """
-  Sorts descending by the `team_id` field.
-  """
-  team_id_DESC
-
-  """
-  Sorts ascending by the `team_league` field.
-  """
-  team_league_ASC
-
-  """
-  Sorts descending by the `team_league` field.
-  """
-  team_league_DESC
-}
-
 """
 Geographic coordinates representing a location on the Earth's surface.
 """
@@ -4697,9 +4105,204 @@ input GeoLocationFilterInput {
   not: GeoLocationFilterInput
 }
 
+"""
+Offers geographic grouping representations for a location.
+"""
+type GeoLocationGroupedBy @shareable {
+  """
+  Groups locations into Web Mercator [XYZ
+  tiles](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames). Missing
+  locations produce a `null` tile.
+  Points beyond ±85.0511° latitude are grouped into the northernmost or southernmost row,
+  so a point can be outside the bounds of the tile it is grouped into.
+  Boundary points are assigned to the tile to the east or south, subject to datastore coordinate encoding.
+  """
+  as_geo_tile(
+    """
+    The Web Mercator zoom level, from 0 through 29.
+    At zoom level z, the map has 2^z rows and 2^z columns. Increasing the zoom level by 1
+    doubles both, producing four times as many tiles.
+    """
+    zoom_level: Int! = 7
+  ): GeoTile
+}
+
+"""
+Input type used to specify filters on elements of a `[GeoLocation]` field.
+
+Will match all documents if passed as an empty object (or as `null`).
+"""
+input GeoLocationListElementFilterInput {
+  """
+  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
+
+  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
+  be provided on a single `GeoLocationListElementFilterInput` input because of
+  collisions between key names. For example, if you want to AND multiple
+  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
+
+  When `null` or an empty list is passed, matches all documents.
+  """
+  all_of: [GeoLocationListElementFilterInput!]
+
+  """
+  Matches records where any of the provided sub-filters evaluate to true.
+  This works just like an OR operator in SQL.
+
+  When `null` is passed, matches all documents.
+  When an empty list is passed, this part of the filter matches no documents.
+  """
+  any_of: [GeoLocationListElementFilterInput!]
+
+  """
+  Matches records where the field's geographic location is within a specified distance from the
+  location identified by `latitude` and `longitude`.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  near: GeoLocationDistanceFilterInput
+}
+
+"""
+Input type used to specify filters on `[GeoLocation]` fields.
+
+Will match all documents if passed as an empty object (or as `null`).
+"""
+input GeoLocationListFilterInput {
+  """
+  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
+
+  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
+  be provided on a single `GeoLocationListFilterInput` input because of
+  collisions between key names. For example, if you want to AND multiple
+  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
+
+  When `null` or an empty list is passed, matches all documents.
+  """
+  all_of: [GeoLocationListFilterInput!]
+
+  """
+  Matches records where any of the provided sub-filters evaluate to true.
+  This works just like an OR operator in SQL.
+
+  When `null` is passed, matches all documents.
+  When an empty list is passed, this part of the filter matches no documents.
+  """
+  any_of: [GeoLocationListFilterInput!]
+
+  """
+  Matches records where any of the list elements match the provided sub-filter.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  any_satisfy: GeoLocationListElementFilterInput
+
+  """
+  Used to filter on the number of non-null elements in this list field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  count: IntFilterInput
+
+  """
+  Matches records where the provided sub-filter evaluates to false.
+  This works just like a NOT operator in SQL.
+
+  When `null` or an empty object is passed, matches no documents.
+  """
+  not: GeoLocationListFilterInput
+}
+
 type GeoShape {
   coordinates: [Float!]!
   type: String
+}
+
+"""
+A tile in the Web Mercator XYZ grid. Its coordinates identify a cell, not a fixed ground distance.
+"""
+type GeoTile @shareable {
+  """
+  The geographic bounds of the tile. Web Mercator excludes the poles and stops at approximately ±85.0511°.
+  """
+  bounds: GeoTileBounds!
+
+  """
+  The four corners of the tile, calculated from its geographic bounds.
+  """
+  corners: GeoTileCorners!
+
+  """
+  The center of the tile as drawn on a Web Mercator map, not the average record location or the midpoint
+  of the tile's latitude bounds. These differ noticeably only at low zoom levels: for tile 1/0/0,
+  the map center point is at about 66.51° latitude, but the bounds midpoint is at about 42.53°.
+  """
+  map_center_point: GeoLocation!
+
+  """
+  The zero-based tile coordinate, counted west to east, from 0 through 2^zoomLevel - 1.
+  """
+  x: Int!
+
+  """
+  The zero-based tile coordinate, counted north to south, from 0 through 2^zoomLevel - 1.
+  """
+  y: Int!
+
+  """
+  The zoom level of the tile, from 0 through 29.
+  """
+  zoom_level: Int!
+}
+
+"""
+The geographic bounds of a Web Mercator XYZ tile. Tiles do not cross the antimeridian.
+"""
+type GeoTileBounds @shareable {
+  """
+  The longitude of the eastern boundary of the tile.
+  """
+  east: Float!
+
+  """
+  The latitude of the northern boundary of the tile.
+  """
+  north: Float!
+
+  """
+  The latitude of the southern boundary of the tile.
+  """
+  south: Float!
+
+  """
+  The longitude of the western boundary of the tile.
+  """
+  west: Float!
+}
+
+"""
+The geographic locations of the four corners of a Web Mercator XYZ tile.
+"""
+type GeoTileCorners @shareable {
+  """
+  The northeast corner of the tile.
+  """
+  northeast: GeoLocation!
+
+  """
+  The northwest corner of the tile.
+  """
+  northwest: GeoLocation!
+
+  """
+  The southeast corner of the tile.
+  """
+  southeast: GeoLocation!
+
+  """
+  The southwest corner of the tile.
+  """
+  southwest: GeoLocation!
 }
 
 """
@@ -4858,6 +4461,22 @@ type IntAggregatedValues @shareable {
   it usually differs from the true distinct value count by less than 7%.
   """
   approximate_distinct_value_count: JsonSafeLong
+
+  """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): Float
 
   """
   The (approximate) sum of the field values within this grouping.
@@ -5445,6 +5064,22 @@ type JsonSafeLongAggregatedValues @shareable {
   approximate_distinct_value_count: JsonSafeLong
 
   """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): Float
+
+  """
   The (approximate) sum of the field values within this grouping.
 
   Sums of large `JsonSafeLong` values can result in overflow, where the exact sum cannot
@@ -5696,6 +5331,22 @@ type LocalTimeAggregatedValues @shareable {
   approximate_distinct_value_count: JsonSafeLong
 
   """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): LocalTime
+
+  """
   The maximum of the field values within this grouping.
 
   So long as the grouping contains at least one non-null value for the
@@ -5904,6 +5555,22 @@ type LongStringAggregatedValues @shareable {
   a value which may be approximate.
   """
   approximate_min: LongString
+
+  """
+  An approximate percentile of the field values within this grouping.
+
+  Percentiles are computed using an approximate algorithm, so the returned value may not be
+  exact. Request a specific percentile via the `percentile` argument (e.g.
+  `percentile: 50` for the median). To request multiple percentiles in a single query,
+  use a GraphQL alias for each: `p50: approximate_percentile(percentile: 50)`.
+  """
+  approximate_percentile(
+    """
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
+    for the max, `50` for the median, `99` for the 99th percentile).
+    """
+    percentile: Float!
+  ): Float
 
   """
   The (approximate) sum of the field values within this grouping.
@@ -7266,6 +6933,11 @@ type NamedEntityAggregatedValues {
   created_on: DateAggregatedValues
 
   """
+  Computed aggregate values for the `designer_name` field.
+  """
+  designer_name: NonNumericAggregatedValues
+
+  """
   Computed aggregate values for the `fees` field.
   """
   fees: MoneyAggregatedValues
@@ -7668,6 +7340,13 @@ input NamedEntityFilterInput {
   description: TextFilterInput
 
   """
+  Used to filter on the `designer_name` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  designer_name: StringFilterInput
+
+  """
   Used to filter on the `fees` field.
 
   When `null` or an empty object is passed, matches all documents.
@@ -7949,6 +7628,11 @@ type NamedEntityGroupedBy {
   created_on: DateGroupedBy
 
   """
+  The `designer_name` field value for this group.
+  """
+  designer_name: String
+
+  """
   The `fees` field value for this group.
 
   Note: `fees` is a collection field, but selecting this field will group on
@@ -7986,6 +7670,17 @@ type NamedEntityGroupedBy {
   inventor: InventorGroupedBy
 
   """
+  The individual value from `owners` for this group.
+
+  Note: `owners` is a collection field, but selecting this field will group on individual values of `owners`.
+  That means that a document may be grouped into multiple aggregation groupings (i.e. when its `owners`
+  field has multiple values) leading to some data duplication in the response. However, if a value shows
+  up in `owners` multiple times for a single document, that document will only be included in the group
+  once.
+  """
+  listed_owner: ComponentOwner
+
+  """
   The `material` field value for this group.
   """
   material: Material
@@ -8009,6 +7704,11 @@ type NamedEntityGroupedBy {
   The `options` field value for this group.
   """
   options: WidgetOptionsGroupedBy
+
+  """
+  The `owner` field value for this group.
+  """
+  owner: ComponentOwner
 
   """
   The `position` field value for this group.
@@ -8143,6 +7843,11 @@ type NamedEntityHighlights {
   Search highlights for the `description`, providing snippets of the matching text.
   """
   description: [String!]!
+
+  """
+  Search highlights for the `designer_name`, providing snippets of the matching text.
+  """
+  designer_name: [String!]!
 
   """
   Search highlights for the `fees`, providing snippets of the matching text.
@@ -8413,6 +8118,16 @@ enum NamedEntitySortOrderInput {
   Sorts descending by the `created_on` field.
   """
   created_on_DESC
+
+  """
+  Sorts ascending by the `designer_name` field.
+  """
+  designer_name_ASC
+
+  """
+  Sorts descending by the `designer_name` field.
+  """
+  designer_name_DESC
 
   """
   Sorts ascending by the `id` field.
@@ -10620,109 +10335,6 @@ type Query {
   ): AddressConnection
 
   """
-  Aggregations over the `coach_profiles` data:
-
-  > Fetches `CoachProfile`s based on the provided arguments.
-  """
-  coach_profile_aggregations(
-    """
-    Used to forward-paginate through the `coach_profile_aggregations`. When provided, the next page after the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    after: Cursor
-
-    """
-    Used to backward-paginate through the `coach_profile_aggregations`. When provided, the previous page before the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    before: Cursor
-
-    """
-    Used to filter the `CoachProfile` documents that get aggregated over based on the provided criteria.
-    """
-    filter: CoachProfileFilterInput
-
-    """
-    Used in conjunction with the `after` argument to forward-paginate through the `coach_profile_aggregations`.
-    When provided, limits the number of returned results to the first `n` after the provided
-    `after` cursor (or from the start of the `coach_profile_aggregations`, if no `after` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    first: Int
-
-    """
-    Used in conjunction with the `before` argument to backward-paginate through the `coach_profile_aggregations`.
-    When provided, limits the number of returned results to the last `n` before the provided
-    `before` cursor (or from the end of the `coach_profile_aggregations`, if no `before` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    last: Int
-  ): CoachProfileAggregationConnection
-
-  """
-  Fetches `CoachProfile`s based on the provided arguments.
-  """
-  coach_profiles(
-    """
-    Used to forward-paginate through the `coach_profiles`. When provided, the next page after the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    after: Cursor
-
-    """
-    Used to backward-paginate through the `coach_profiles`. When provided, the previous page before the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    before: Cursor
-
-    """
-    Used to filter the returned `coach_profiles` based on the provided criteria.
-    """
-    filter: CoachProfileFilterInput
-
-    """
-    Used in conjunction with the `after` argument to forward-paginate through the `coach_profiles`.
-    When provided, limits the number of returned results to the first `n` after the provided
-    `after` cursor (or from the start of the `coach_profiles`, if no `after` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    first: Int
-
-    """
-    Used in conjunction with the `before` argument to backward-paginate through the `coach_profiles`.
-    When provided, limits the number of returned results to the last `n` before the provided
-    `before` cursor (or from the end of the `coach_profiles`, if no `before` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    last: Int
-
-    """
-    Used to specify how the returned `coach_profiles` should be sorted.
-    """
-    order_by: [CoachProfileSortOrderInput!]
-  ): CoachProfileConnection
-
-  """
   Aggregations over the `components` data:
 
   > Fetches `Component`s based on the provided arguments.
@@ -11030,110 +10642,6 @@ type Query {
     """
     order_by: [ElectricalPartSortOrderInput!]
   ): ElectricalPartConnection
-
-  """
-  Aggregations over the `general_manager_profiles` data:
-
-  > Fetches `GeneralManagerProfile`s based on the provided arguments.
-  """
-  general_manager_profile_aggregations(
-    """
-    Used to forward-paginate through the `general_manager_profile_aggregations`. When provided, the next page after the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    after: Cursor
-
-    """
-    Used to backward-paginate through the
-    `general_manager_profile_aggregations`. When provided, the previous page before the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    before: Cursor
-
-    """
-    Used to filter the `GeneralManagerProfile` documents that get aggregated over based on the provided criteria.
-    """
-    filter: GeneralManagerProfileFilterInput
-
-    """
-    Used in conjunction with the `after` argument to forward-paginate through the `general_manager_profile_aggregations`.
-    When provided, limits the number of returned results to the first `n` after the provided
-    `after` cursor (or from the start of the `general_manager_profile_aggregations`, if no `after` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    first: Int
-
-    """
-    Used in conjunction with the `before` argument to backward-paginate through the `general_manager_profile_aggregations`.
-    When provided, limits the number of returned results to the last `n` before the provided
-    `before` cursor (or from the end of the `general_manager_profile_aggregations`, if no `before` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    last: Int
-  ): GeneralManagerProfileAggregationConnection
-
-  """
-  Fetches `GeneralManagerProfile`s based on the provided arguments.
-  """
-  general_manager_profiles(
-    """
-    Used to forward-paginate through the `general_manager_profiles`. When provided, the next page after the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    after: Cursor
-
-    """
-    Used to backward-paginate through the `general_manager_profiles`. When provided, the previous page before the
-    provided cursor will be returned.
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    before: Cursor
-
-    """
-    Used to filter the returned `general_manager_profiles` based on the provided criteria.
-    """
-    filter: GeneralManagerProfileFilterInput
-
-    """
-    Used in conjunction with the `after` argument to forward-paginate through the `general_manager_profiles`.
-    When provided, limits the number of returned results to the first `n` after the provided
-    `after` cursor (or from the start of the `general_manager_profiles`, if no `after` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    first: Int
-
-    """
-    Used in conjunction with the `before` argument to backward-paginate through the `general_manager_profiles`.
-    When provided, limits the number of returned results to the last `n` before the provided
-    `before` cursor (or from the end of the `general_manager_profiles`, if no `before` cursor is provided).
-
-    See the [Relay GraphQL Cursor Connections
-    Specification](https://relay.dev/graphql/connections.htm#sec-Arguments) for more info.
-    """
-    last: Int
-
-    """
-    Used to specify how the returned `general_manager_profiles` should be sorted.
-    """
-    order_by: [GeneralManagerProfileSortOrderInput!]
-  ): GeneralManagerProfileConnection
 
   """
   Aggregations over the `inventors` data:
@@ -13099,6 +12607,152 @@ type SearchHighlight @shareable {
   snippets: [String!]!
 }
 
+enum SeasonResult {
+  MADE_PLAYOFFS
+  MISSED_PLAYOFFS
+  WON_CHAMPIONSHIP
+}
+
+"""
+Input type used to specify filters on `SeasonResult` fields.
+
+Will match all documents if passed as an empty object (or as `null`).
+"""
+input SeasonResultFilterInput {
+  """
+  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
+
+  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
+  be provided on a single `SeasonResultFilterInput` input because of collisions
+  between key names. For example, if you want to AND multiple
+  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
+
+  When `null` or an empty list is passed, matches all documents.
+  """
+  all_of: [SeasonResultFilterInput!]
+
+  """
+  Matches records where any of the provided sub-filters evaluate to true.
+  This works just like an OR operator in SQL.
+
+  When `null` is passed, matches all documents.
+  When an empty list is passed, this part of the filter matches no documents.
+  """
+  any_of: [SeasonResultFilterInput!]
+
+  """
+  Matches records where the field value is equal to any of the provided values.
+  This works just like an IN operator in SQL.
+
+  When `null` is passed, matches all documents. When an empty list is passed,
+  this part of the filter matches no documents. When `null` is passed in the
+  list, this part of the filter matches records where the field value is `null`.
+  """
+  equal_to_any_of: [SeasonResultInput]
+
+  """
+  Matches records where the provided sub-filter evaluates to false.
+  This works just like a NOT operator in SQL.
+
+  When `null` or an empty object is passed, matches no documents.
+  """
+  not: SeasonResultFilterInput
+}
+
+enum SeasonResultInput {
+  MADE_PLAYOFFS
+  MISSED_PLAYOFFS
+  WON_CHAMPIONSHIP
+}
+
+"""
+Input type used to specify filters on elements of a `[SeasonResult]` field.
+
+Will match all documents if passed as an empty object (or as `null`).
+"""
+input SeasonResultListElementFilterInput {
+  """
+  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
+
+  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
+  be provided on a single `SeasonResultListElementFilterInput` input because of
+  collisions between key names. For example, if you want to AND multiple
+  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
+
+  When `null` or an empty list is passed, matches all documents.
+  """
+  all_of: [SeasonResultListElementFilterInput!]
+
+  """
+  Matches records where any of the provided sub-filters evaluate to true.
+  This works just like an OR operator in SQL.
+
+  When `null` is passed, matches all documents.
+  When an empty list is passed, this part of the filter matches no documents.
+  """
+  any_of: [SeasonResultListElementFilterInput!]
+
+  """
+  Matches records where the field value is equal to any of the provided values.
+  This works just like an IN operator in SQL.
+
+  When `null` is passed, matches all documents. When an empty list is passed,
+  this part of the filter matches no documents. When `null` is passed in the
+  list, this part of the filter matches records where the field value is `null`.
+  """
+  equal_to_any_of: [SeasonResultInput!]
+}
+
+"""
+Input type used to specify filters on `[SeasonResult]` fields.
+
+Will match all documents if passed as an empty object (or as `null`).
+"""
+input SeasonResultListFilterInput {
+  """
+  Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
+
+  Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
+  be provided on a single `SeasonResultListFilterInput` input because of
+  collisions between key names. For example, if you want to AND multiple
+  OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
+
+  When `null` or an empty list is passed, matches all documents.
+  """
+  all_of: [SeasonResultListFilterInput!]
+
+  """
+  Matches records where any of the provided sub-filters evaluate to true.
+  This works just like an OR operator in SQL.
+
+  When `null` is passed, matches all documents.
+  When an empty list is passed, this part of the filter matches no documents.
+  """
+  any_of: [SeasonResultListFilterInput!]
+
+  """
+  Matches records where any of the list elements match the provided sub-filter.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  any_satisfy: SeasonResultListElementFilterInput
+
+  """
+  Used to filter on the number of non-null elements in this list field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  count: IntFilterInput
+
+  """
+  Matches records where the provided sub-filter evaluates to false.
+  This works just like a NOT operator in SQL.
+
+  When `null` or an empty object is passed, matches no documents.
+  """
+  not: SeasonResultListFilterInput
+}
+
 enum Size {
   LARGE
   MEDIUM
@@ -13687,7 +13341,8 @@ enum SponsorSortOrderInput {
 
 type Sponsorship {
   annual_total: Money!
-  sponsor_id: ID!
+  sponsor: SponsorshipSponsor
+  sponsor_id: ID
 }
 
 """
@@ -13824,6 +13479,11 @@ type SponsorshipGroupedBy {
   annual_total: MoneyGroupedBy
 
   """
+  The `sponsor` field value for this group.
+  """
+  sponsor: SponsorshipSponsor
+
+  """
   The `sponsor_id` field value for this group.
   """
   sponsor_id: ID
@@ -13892,6 +13552,10 @@ input SponsorshipListFilterInput {
   When `null` or an empty object is passed, matches no documents.
   """
   not: SponsorshipListFilterInput
+}
+
+type SponsorshipSponsor @key(fields: "id", resolvable: false) {
+  id: ID
 }
 
 type Staff {
@@ -15435,6 +15099,11 @@ type TeamGroupedBy {
   seasons_object: TeamSeasonGroupedBy
 
   """
+  Offers the different grouping options for the `stadium_location` value within this group.
+  """
+  stadium_location: GeoLocationGroupedBy
+
+  """
   The `staff` field value for this group.
   """
   staff: StaffGroupedBy
@@ -16028,6 +15697,8 @@ type TeamSeason {
   players_nested: [Player!]!
   players_object: [Player!]!
   record: TeamRecord
+  result: SeasonResult
+  stadium_location: GeoLocation
   started_at: DateTime
   was_shortened: Boolean
   won_games_at: [DateTime!]!
@@ -16057,6 +15728,16 @@ type TeamSeasonAggregatedValues {
   Computed aggregate values for the `record` field.
   """
   record: TeamRecordAggregatedValues
+
+  """
+  Computed aggregate values for the `result` field.
+  """
+  result: NonNumericAggregatedValues
+
+  """
+  Computed aggregate values for the `stadium_location` field.
+  """
+  stadium_location: NonNumericAggregatedValues
 
   """
   Computed aggregate values for the `started_at` field.
@@ -16150,6 +15831,20 @@ input TeamSeasonFieldsListFilterInput {
   When `null` or an empty object is passed, matches all documents.
   """
   record: TeamRecordFieldsListFilterInput
+
+  """
+  Used to filter on the `result` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  result: SeasonResultListFilterInput
+
+  """
+  Used to filter on the `stadium_location` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  stadium_location: GeoLocationListFilterInput
 
   """
   Used to filter on the `started_at` field.
@@ -16251,6 +15946,20 @@ input TeamSeasonFilterInput {
   record: TeamRecordFilterInput
 
   """
+  Used to filter on the `result` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  result: SeasonResultFilterInput
+
+  """
+  Used to filter on the `stadium_location` field.
+
+  When `null` or an empty object is passed, matches all documents.
+  """
+  stadium_location: GeoLocationFilterInput
+
+  """
   Used to filter on the `started_at` field.
 
   When `null` or an empty object is passed, matches all documents.
@@ -16317,6 +16026,16 @@ type TeamSeasonGroupedBy {
   record: TeamRecordGroupedBy
 
   """
+  The `result` field value for this group.
+  """
+  result: SeasonResult
+
+  """
+  Offers the different grouping options for the `stadium_location` value within this group.
+  """
+  stadium_location: GeoLocationGroupedBy
+
+  """
   Offers the different grouping options for the `started_at` value within this group.
   """
   started_at: DateTimeGroupedBy
@@ -16361,6 +16080,11 @@ type TeamSeasonHighlights {
   Search highlights for the `players_object`, providing snippets of the matching text.
   """
   players_object: PlayerHighlights
+
+  """
+  Search highlights for the `result`, providing snippets of the matching text.
+  """
+  result: [String!]!
 }
 
 """
@@ -19870,6 +19594,11 @@ type WidgetOrAddressGroupedBy {
   full_address: String
 
   """
+  Offers the different grouping options for the `geo_location` value within this group.
+  """
+  geo_location: GeoLocationGroupedBy
+
+  """
   The `internal_details` field value for this group.
   """
   internal_details: WidgetInternalDetailsGroupedBy
@@ -21325,7 +21054,7 @@ In an ElasticGraph schema, this is a union of all indexed types.
 
 Not intended for use by clients other than Apollo.
 """
-union _Entity = BrokerWholesaler | CoachProfile | Company | Component | Country | DirectWholesaler | ElectricalPart | GeneralManagerProfile | Manufacturer | MechanicalPart | OnlineStore | Person | PhysicalStore | Sponsor | Team | Widget | WidgetCurrency | WidgetWorkspace
+union _Entity = BrokerWholesaler | Company | Component | Country | DirectWholesaler | ElectricalPart | Manufacturer | MechanicalPart | OnlineStore | Person | PhysicalStore | Sponsor | Team | Widget | WidgetCurrency | WidgetWorkspace
 
 """
 An object type required by the [Apollo Federation subgraph

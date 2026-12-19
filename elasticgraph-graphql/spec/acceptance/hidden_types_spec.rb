@@ -77,8 +77,6 @@ module ElasticGraph
             all_types_related_to("NamedEntity") +
             all_types_related_to("WidgetCurrency") +
             all_types_related_to("Team") +
-            all_types_related_to("CoachProfile") +
-            all_types_related_to("GeneralManagerProfile") +
             all_types_related_to("Sponsor") +
             all_types_related_to("Inventor") +
             all_types_related_to("NamedInventor") +
@@ -97,6 +95,7 @@ module ElasticGraph
             type_and_filters_for("Untyped") +
             type_and_filters_for("LongString") +
             type_and_filters_for("Material", as_input_enum: true) +
+            type_and_filters_for("SeasonResult", include_list: true, as_input_enum: true) +
             type_and_filters_for("Size", include_list: true, as_input_enum: true) +
             type_and_filters_for("TeamNestedFields") + ["TeamNestedFieldsHighlights"] +
             type_and_filters_for("Affiliations") +
@@ -127,10 +126,11 @@ module ElasticGraph
               DateAggregatedValues DateTimeAggregatedValues LocalTimeAggregatedValues
               Company OnlineStore DirectWholesaler BrokerWholesaler
               PageInfo Query TextFilterInput GeoLocation
+              GeoLocationGroupedBy GeoTile GeoTileBounds GeoTileCorners
               DateTimeGroupingOffsetInput DateTimeUnitInput DateTimeTimeOfDayFilterInput
               DateGroupedBy DateGroupingOffsetInput DateGroupingTruncationUnitInput DateUnitInput
               DateTimeGroupedBy DateTimeGroupingTruncationUnitInput TimeZone
-              DayOfWeek DayOfWeekGroupingOffsetInput DistanceUnitInput GeoLocationFilterInput GeoLocationDistanceFilterInput
+              DayOfWeek DayOfWeekGroupingOffsetInput DistanceUnitInput GeoLocationFilterInput GeoLocationDistanceFilterInput GeoLocationListFilterInput GeoLocationListElementFilterInput
               IntListFilterInput IntListElementFilterInput AggregationCountDetail
               LocalTimeGroupingOffsetInput LocalTimeGroupingTruncationUnitInput LocalTimeUnitInput MatchesQueryFilterInput
               MatchesPhraseFilterInput MatchesQueryWithPrefixFilterInput MatchesQueryAllowedEditsPerTermInput StringContainsFilterInput StringStartsWithFilterInput

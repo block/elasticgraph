@@ -17,10 +17,11 @@ module ElasticGraph
       #
       # @private
       class JSONSchemaBuilder
-        def initialize(state:, all_types:, derived_indexing_type_names:)
+        def initialize(state:, all_types:, derived_indexing_type_names:, ingestible_types_by_name:)
           @state = state
           @all_types = all_types
           @derived_indexing_type_names = derived_indexing_type_names
+          @ingestible_types_by_name = ingestible_types_by_name
         end
 
         def public_json_schema
@@ -33,7 +34,7 @@ module ElasticGraph
             "$schema" => JSON_META_SCHEMA,
             JSON_SCHEMA_VERSION_KEY => json_schema_version,
             "$defs" => {
-              "ElasticGraphEventEnvelope" => Indexing::EventEnvelope.json_schema(root_document_type_names, json_schema_version)
+              "ElasticGraphEventEnvelope" => Indexing::EventEnvelope.json_schema(ingestible_type_names, json_schema_version)
             }.merge(definitions_by_name)
           }
         end
@@ -44,11 +45,9 @@ module ElasticGraph
 
         private
 
-        def root_document_type_names
-          @state.object_types_by_name.values
-            .select { |type| type.root_document_type? && !type.abstract? }
-            .reject { |type| @derived_indexing_type_names.include?(type.name) }
-            .map(&:name)
+        # JSON events identify a concrete type; abstract types have no event envelope entry.
+        def ingestible_type_names
+          @ingestible_types_by_name.values.reject(&:abstract?).map(&:name)
         end
 
         def definitions_by_name

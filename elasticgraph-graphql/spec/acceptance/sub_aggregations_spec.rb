@@ -36,7 +36,7 @@ module ElasticGraph
           expect(indexed_counts_from(team_seasons_nodes)).to eq({})
         end
 
-        it "supports arbitrarily deeply nested sub-aggregations", :expect_search_routing, :expect_index_exclusions do
+        it "supports arbitrarily deeply nested sub-aggregations", :expect_search_routing, :expect_index_exclusions, :expect_missing_aggregations do
           index_data
           test_ungrouped_sub_aggregations
           test_grouped_sub_aggregations
@@ -50,7 +50,7 @@ module ElasticGraph
               current_players: [build(:player, name: "Bob")],
               formed_on: "1903-01-01",
               seasons: [
-                build(:team_season, year: 2020, was_shortened: true, record: build(:team_record, wins: 50, losses: 12, first_win_on: "2020-03-02", last_win_on: "2020-11-12"), notes: ["pandemic", "shortened"], started_at: "2020-01-15T12:02:20Z", players: [
+                build(:team_season, year: 2020, result: "WON_CHAMPIONSHIP", was_shortened: true, record: build(:team_record, wins: 50, losses: 12, first_win_on: "2020-03-02", last_win_on: "2020-11-12"), notes: ["pandemic", "shortened"], started_at: "2020-01-15T12:02:20Z", stadium_location: yankee_stadium, players: [
                   build(:player, name: "Ted", seasons: [build(:player_season, year: 2018, games_played: 20), build(:player_season, year: 2018, games_played: 30)]),
                   build(:player, name: "Dave", seasons: [build(:player_season, year: 2022, games_played: 10)])
                 ])
@@ -62,10 +62,10 @@ module ElasticGraph
               formed_on: "1883-01-01",
               current_players: [build(:player, name: "Kat", seasons: []), build(:player, name: "Sue", seasons: [])],
               seasons: [
-                build(:team_season, year: 2020, was_shortened: true, record: build(:team_record, wins: 30, losses: 22, first_win_on: "2020-05-02", last_win_on: "2020-12-12"), notes: ["pandemic", "covid"], started_at: "2020-01-15T12:02:20Z", players: []),
-                build(:team_season, year: 2021, was_shortened: false, record: build(:team_record, wins: nil, losses: 22, first_win_on: nil, last_win_on: "2021-12-12"), notes: [], started_at: "2021-02-16T13:03:30Z", players: []),
-                build(:team_season, year: 2022, was_shortened: false, record: build(:team_record, wins: 40, losses: 15, first_win_on: "2022-06-02", last_win_on: "2022-08-12"), notes: [], started_at: "2022-03-17T14:04:40Z", players: []),
-                build(:team_season, year: 2023, was_shortened: false, record: build(:team_record, wins: 50, losses: nil, first_win_on: "2023-01-06", last_win_on: nil), notes: [], started_at: "2023-04-18T12:02:59Z", players: [])
+                build(:team_season, year: 2020, result: "MADE_PLAYOFFS", was_shortened: true, record: build(:team_record, wins: 30, losses: 22, first_win_on: "2020-05-02", last_win_on: "2020-12-12"), notes: ["pandemic", "covid"], started_at: "2020-01-15T12:02:20Z", stadium_location: dodger_stadium, players: []),
+                build(:team_season, year: 2021, result: nil, was_shortened: false, record: build(:team_record, wins: nil, losses: 22, first_win_on: nil, last_win_on: "2021-12-12"), notes: [], started_at: "2021-02-16T13:03:30Z", stadium_location: nil, players: []),
+                build(:team_season, year: 2022, result: "MADE_PLAYOFFS", was_shortened: false, record: build(:team_record, wins: 40, losses: 15, first_win_on: "2022-06-02", last_win_on: "2022-08-12"), notes: [], started_at: "2022-03-17T14:04:40Z", stadium_location: dodger_stadium, players: []),
+                build(:team_season, year: 2023, result: "MISSED_PLAYOFFS", was_shortened: false, record: build(:team_record, wins: 50, losses: nil, first_win_on: "2023-01-06", last_win_on: nil), notes: [], started_at: "2023-04-18T12:02:59Z", stadium_location: dodger_stadium, players: [])
               ]
             ),
             build(
@@ -74,7 +74,7 @@ module ElasticGraph
               formed_on: "1901-01-01",
               current_players: [build(:player, name: "Ed", seasons: []), build(:player, name: "Ty", seasons: [])],
               seasons: [
-                build(:team_season, year: 2019, was_shortened: false, record: build(:team_record, wins: 40, losses: 7, first_win_on: "2019-04-02", last_win_on: "2019-07-12"), notes: ["old rules"], started_at: "2019-01-15T12:02:20Z", players: [])
+                build(:team_season, year: 2019, result: "MISSED_PLAYOFFS", was_shortened: false, record: build(:team_record, wins: 40, losses: 7, first_win_on: "2019-04-02", last_win_on: "2019-07-12"), notes: ["old rules"], started_at: "2019-01-15T12:02:20Z", stadium_location: fenway_park, players: [])
               ]
             ),
             build(
@@ -190,6 +190,7 @@ module ElasticGraph
             {"year" => 2022} => count_detail_of(1),
             {"year" => 2023} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([])
 
           # Test a simple sub-aggregation grouping of one Boolean `terms` field
           team_seasons_nodes = aggregate_season_counts_grouped_by("was_shortened")
@@ -197,6 +198,17 @@ module ElasticGraph
             {case_correctly("was_shortened") => true} => count_detail_of(2),
             {case_correctly("was_shortened") => false} => count_detail_of(4)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.was_shortened")])
+
+          # Test a simple sub-aggregation grouping of one enum `terms` field
+          team_seasons_nodes = aggregate_season_counts_grouped_by("result")
+          expect(indexed_counts_from(team_seasons_nodes)).to eq({
+            {"result" => enum_value("WON_CHAMPIONSHIP")} => count_detail_of(1),
+            {"result" => enum_value("MADE_PLAYOFFS")} => count_detail_of(2),
+            {"result" => enum_value("MISSED_PLAYOFFS")} => count_detail_of(2),
+            {"result" => nil} => count_detail_of(1)
+          })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([])
 
           # Test what happens if all grouped by fields are excluded via a directive.
           team_seasons_nodes = aggregate_season_counts_grouped_by("year @include(if: false)", "note @skip(if: true)")
@@ -223,6 +235,7 @@ module ElasticGraph
             {"year" => 2022, "note" => nil} => count_detail_of(1),
             {"year" => 2023, "note" => nil} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([])
 
           verify_filtered_sub_aggregations_with_grouped_by
 
@@ -236,6 +249,7 @@ module ElasticGraph
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => "2023-01-01"}, case_correctly("last_win_on") => {case_correctly("as_date") => nil}}} => count_detail_of(1),
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => nil}, case_correctly("last_win_on") => {case_correctly("as_date") => "2021-12-01"}}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.the_record.first_win_on"), case_correctly("seasons_nested.the_record.last_win_date")])
 
           # Group on sub-fields of an object, some date fields, and some fields with alternate `name_in_index`.
           team_seasons_nodes = aggregate_season_counts_grouped_by("record { wins, last_win_on { as_date(truncation_unit: MONTH) }, first_win_on { as_date(truncation_unit: MONTH) }}")
@@ -247,6 +261,7 @@ module ElasticGraph
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => "2023-01-01"}, case_correctly("last_win_on") => {case_correctly("as_date") => nil}, "wins" => 50}} => count_detail_of(1),
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => nil}, case_correctly("last_win_on") => {case_correctly("as_date") => "2021-12-01"}, "wins" => nil}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.the_record.first_win_on"), case_correctly("seasons_nested.the_record.last_win_date")])
 
           # Test using groupings on sibling and deeply nested sub-aggs.
           verify_aggregate_sibling_and_deeply_nested_grouped_counts_and_aggregated_values
@@ -288,6 +303,7 @@ module ElasticGraph
             {case_correctly("started_at") => {case_correctly("as_date_time") => "2022-03-17T00:00:00.000Z"}} => count_detail_of(1),
             {case_correctly("started_at") => {case_correctly("as_date_time") => "2023-04-18T00:00:00.000Z"}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.started_at")])
 
           # DateTime: as_date()
           team_seasons_nodes = aggregate_season_counts_grouped_by("started_at {as_date(truncation_unit: MONTH)}")
@@ -306,6 +322,7 @@ module ElasticGraph
             {case_correctly("started_at") => {case_correctly("as_day_of_week") => enum_value("WEDNESDAY")}} => count_detail_of(2),
             {case_correctly("started_at") => {case_correctly("as_day_of_week") => enum_value("THURSDAY")}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.started_at")])
 
           # DateTime: as_time_of_day() truncated to SECOND
           team_seasons_nodes = aggregate_season_counts_grouped_by("started_at {as_time_of_day(truncation_unit: SECOND)}")
@@ -315,6 +332,7 @@ module ElasticGraph
             {case_correctly("started_at") => {case_correctly("as_time_of_day") => "13:03:30"}} => count_detail_of(1),
             {case_correctly("started_at") => {case_correctly("as_time_of_day") => "14:04:40"}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.started_at")])
 
           # DateTime: as_time_of_day() truncated to MINUTE
           team_seasons_nodes = aggregate_season_counts_grouped_by("started_at {as_time_of_day(truncation_unit: MINUTE)}")
@@ -352,7 +370,9 @@ module ElasticGraph
             {"record" => {case_correctly("last_win_on") => {case_correctly("as_day_of_week") => enum_value("SUNDAY")}}} => count_detail_of(1),
             {"record" => {case_correctly("last_win_on") => {case_correctly("as_day_of_week") => nil}}} => count_detail_of(1)
           })
+          expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.the_record.last_win_date")])
 
+          verify_geo_tile_sub_aggregations
           test_optimizable_aggregations_with_sub_aggregations
           verify_2_subaggregations_on_same_field_under_different_parent_fields
 
@@ -369,6 +389,11 @@ module ElasticGraph
 
       context "when sub-aggregations use the `CompositeGroupingAdapter`" do
         include_examples "sub-aggregation acceptance"
+
+        # The `composite` aggregation handles missing values with its `missing_bucket` option instead.
+        def expect_last_query_to_use_non_composite_missing_aggregations_on(_field_paths)
+          expect_last_query_to_use_missing_aggregations_on([])
+        end
 
         def build_graphql(**options)
           super(
@@ -402,10 +427,23 @@ module ElasticGraph
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => "2020-05-01"}, case_correctly("last_win_on") => {case_correctly("as_date") => "2020-12-01"}, "wins" => 30}} => count_detail_of(1)
           }
         end
+
+        # Composite buckets are sorted by tile, with the missing-location bucket first. Composite counts are always exact.
+        let(:first_count_grouped_by_stadium_tile) do
+          {stadium_tile(nil) => count_detail_of(1)}
+        end
+
+        let(:first_count_grouped_by_stadium_tile_and_was_shortened) do
+          {{**stadium_tile(nil), case_correctly("was_shortened") => false} => count_detail_of(1)}
+        end
       end
 
       context "when sub-aggregations use the `NonCompositeGroupingAdapter`" do
         include_examples "sub-aggregation acceptance"
+
+        def expect_last_query_to_use_non_composite_missing_aggregations_on(field_paths)
+          expect_last_query_to_use_missing_aggregations_on(field_paths)
+        end
 
         def build_graphql(**options)
           super(
@@ -428,6 +466,18 @@ module ElasticGraph
             {"record" => {case_correctly("first_win_on") => {case_correctly("as_date") => "2020-03-01"}, case_correctly("last_win_on") => {case_correctly("as_date") => "2020-11-01"}, "wins" => 50}} => count_detail_of(1)
           }
         end
+
+        # Tile buckets are sorted by count. We request 2 tiles from the datastore (1 extra to detect `has_next_page`), and they
+        # account for 4 of the 5 locations. The other location could be in any tile, so each count could be too low by 1.
+        let(:first_count_grouped_by_stadium_tile) do
+          {stadium_tile([43, 102]) => count_detail_of(3, upper_bound: 4)}
+        end
+
+        # The datastore returns 2 tiles, which account for 4 of the 5 locations, so the count of tile 43/102 could be too low
+        # by 1. Its `was_shortened: false` child has no count error of its own, but its count could be too low by 1, too.
+        let(:first_count_grouped_by_stadium_tile_and_was_shortened) do
+          {{**stadium_tile([43, 102]), case_correctly("was_shortened") => false} => count_detail_of(2, upper_bound: 3)}
+        end
       end
 
       let(:page_info_snippet) do
@@ -439,6 +489,90 @@ module ElasticGraph
             end_cursor
           }
         EOS
+      end
+
+      let(:yankee_stadium) { build(:geo_location, latitude: 40.8296, longitude: -73.9262) }
+      let(:dodger_stadium) { build(:geo_location, latitude: 34.0739, longitude: -118.2400) }
+      let(:fenway_park) { build(:geo_location, latitude: 42.3467, longitude: -71.0972) }
+
+      def verify_geo_tile_sub_aggregations
+        # At zoom level 8, each stadium is in its own tile.
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: 8) { x y } }")
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          stadium_tile(nil) => count_detail_of(1), # Dodgers 2021
+          stadium_tile([43, 102]) => count_detail_of(3), # Dodger Stadium
+          stadium_tile([75, 96]) => count_detail_of(1), # Yankee Stadium
+          stadium_tile([77, 94]) => count_detail_of(1) # Fenway Park
+        })
+        expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.stadium_location")])
+
+        # Zoom level 2 has a 4x4 grid of tiles, so Yankee Stadium and Fenway Park are in the same tile.
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: 2) { x y } }")
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          stadium_tile(nil) => count_detail_of(1), # Dodgers 2021
+          stadium_tile([0, 1]) => count_detail_of(3), # Dodger Stadium
+          stadium_tile([1, 1]) => count_detail_of(2) # Yankee Stadium and Fenway Park
+        })
+
+        # At the lowest zoom level, one tile covers the world.
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: #{GEO_TILE_ZOOM_LEVELS.min}) { x y } }")
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          stadium_tile(nil) => count_detail_of(1), # Dodgers 2021
+          stadium_tile([0, 0]) => count_detail_of(5)
+        })
+
+        # Tiles at the highest zoom level (29).
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: #{GEO_TILE_ZOOM_LEVELS.max}) { x y } }")
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          stadium_tile(nil) => count_detail_of(1), # Dodgers 2021
+          stadium_tile([92103187, 214330019]) => count_detail_of(3), # Dodger Stadium
+          stadium_tile([158188715, 201623153]) => count_detail_of(1), # Yankee Stadium
+          stadium_tile([162407626, 198597980]) => count_detail_of(1) # Fenway Park
+        })
+
+        expect_out_of_range_zoom_level_error(GEO_TILE_ZOOM_LEVELS.min - 1)
+        expect_out_of_range_zoom_level_error(GEO_TILE_ZOOM_LEVELS.max + 1)
+
+        # Combine a tile grouping with a term grouping.
+        team_seasons_nodes = aggregate_season_counts_grouped_by("was_shortened", "stadium_location { as_geo_tile(zoom_level: 2) { x y } }")
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          {case_correctly("was_shortened") => true, **stadium_tile([0, 1])} => count_detail_of(1), # Dodgers 2020
+          {case_correctly("was_shortened") => true, **stadium_tile([1, 1])} => count_detail_of(1), # Yankees 2020
+          {case_correctly("was_shortened") => false, **stadium_tile(nil)} => count_detail_of(1), # Dodgers 2021
+          {case_correctly("was_shortened") => false, **stadium_tile([0, 1])} => count_detail_of(2), # Dodgers 2022 and 2023
+          {case_correctly("was_shortened") => false, **stadium_tile([1, 1])} => count_detail_of(1) # Red Sox 2019
+        })
+        expect_last_query_to_use_non_composite_missing_aggregations_on([case_correctly("seasons_nested.stadium_location"), case_correctly("seasons_nested.was_shortened")])
+
+        # Use the default zoom level (7).
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile { zoom_level x y } }", team_aggregations_args: {filter: {current_name: {equal_to_any_of: ["Red Sox"]}}})
+        expect(indexed_counts_from(team_seasons_nodes)).to eq({
+          {case_correctly("stadium_location") => {case_correctly("as_geo_tile") => {case_correctly("zoom_level") => 7, "x" => 38, "y" => 47}}} => count_detail_of(1)
+        })
+
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: 8) { x y } }", first: 1, seasons_has_next_page: true)
+        expect(indexed_counts_from(team_seasons_nodes)).to eq(first_count_grouped_by_stadium_tile)
+
+        # The tile grouping comes first, so it is the parent of the `was_shortened` grouping. A child's count can be too
+        # low by the count error of its parent.
+        team_seasons_nodes = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: 8) { x y } }", "was_shortened", first: 1, seasons_has_next_page: true)
+        expect(indexed_counts_from(team_seasons_nodes)).to eq(first_count_grouped_by_stadium_tile_and_was_shortened)
+      end
+
+      def expect_out_of_range_zoom_level_error(zoom_level)
+        message = "`#{case_correctly("zoom_level")}` must be between #{GEO_TILE_ZOOM_LEVELS.min} and #{GEO_TILE_ZOOM_LEVELS.max}, but is #{zoom_level}."
+        response = nil
+
+        expect {
+          response = aggregate_season_counts_grouped_by("stadium_location { as_geo_tile(zoom_level: #{zoom_level}) { x y } }", allow_errors: true)
+        }.to log_warning(a_string_including(message))
+
+        expect(response["errors"]).to contain_exactly(a_hash_including("message" => message))
+      end
+
+      def stadium_tile(x_and_y)
+        tile = x_and_y&.then { |x, y| {"x" => x, "y" => y} }
+        {case_correctly("stadium_location") => {case_correctly("as_geo_tile") => tile}}
       end
 
       def aggregate_sibling_and_deeply_nested_counts
@@ -571,38 +705,49 @@ module ElasticGraph
       end
 
       def verify_aggregate_sibling_and_deeply_nested_grouped_counts_and_aggregated_values
-        team_aggs = call_graphql_query(<<~EOS).dig("data", case_correctly("team_aggregations"))
-          query {
-            team_aggregations {
-              nodes {
-                sub_aggregations {
-                  current_players_nested {
-                    nodes {
-                      grouped_by { name }
-                      count_detail { approximate_value }
-                      aggregated_values { name { approximate_distinct_value_count } }
+        response = nil
+        expect {
+          response = call_graphql_query(<<~EOS, allow_errors: true)
+            query {
+              team_aggregations {
+                nodes {
+                  sub_aggregations {
+                    current_players_nested {
+                      nodes {
+                        grouped_by { name }
+                        count_detail { approximate_value }
+                        aggregated_values { name { approximate_distinct_value_count } }
+                      }
                     }
-                  }
 
-                  seasons_nested {
-                    nodes {
-                      grouped_by { year }
-                      count_detail { approximate_value }
-                      aggregated_values { record { wins { approximate_avg, exact_max } } }
+                    seasons_nested {
+                      nodes {
+                        grouped_by { year }
+                        count_detail { approximate_value }
+                        aggregated_values {
+                          record {
+                            wins {
+                              approximate_avg
+                              exact_max
+                              bad: approximate_percentile(percentile: 150)
+                            }
+                          }
+                        }
 
-                      sub_aggregations {
-                        players_nested {
-                          nodes {
-                            grouped_by { name }
-                            count_detail { approximate_value }
-                            aggregated_values { name { approximate_distinct_value_count } }
+                        sub_aggregations {
+                          players_nested {
+                            nodes {
+                              grouped_by { name }
+                              count_detail { approximate_value }
+                              aggregated_values { name { approximate_distinct_value_count } }
 
-                            sub_aggregations {
-                              seasons_nested {
-                                nodes {
-                                  grouped_by { year }
-                                  count_detail { approximate_value }
-                                  aggregated_values { games_played { exact_max } }
+                              sub_aggregations {
+                                seasons_nested {
+                                  nodes {
+                                    grouped_by { year }
+                                    count_detail { approximate_value }
+                                    aggregated_values { games_played { exact_max } }
+                                  }
                                 }
                               }
                             }
@@ -614,8 +759,27 @@ module ElasticGraph
                 }
               }
             }
-          }
-        EOS
+          EOS
+        }.to log_warning(a_string_including("percentile` must be between 0 and 100"))
+
+        team_aggs = response.dig("data", case_correctly("team_aggregations"))
+
+        # Verify that the out-of-range `bad` percentile--recorded at sub-aggregation depth, on a field
+        # nested two layers under `seasons_nested`--resolves to `null` (with a precisely-pathed error) in
+        # every `seasons_nested` bucket, without disrupting any sibling field, including the `2021` bucket
+        # where `wins` itself is `nil` (proving the recorded error doesn't depend on the field's data).
+        season_nodes = team_aggs.dig(case_correctly("nodes"), 0, case_correctly("sub_aggregations"), case_correctly("seasons_nested"), case_correctly("nodes"))
+        expected_bad_errors = season_nodes.each_index.map do |index|
+          hash_including(
+            "message" => "`#{case_correctly("percentile")}` must be between 0 and 100, but is 150.0.",
+            "path" => [
+              case_correctly("team_aggregations"), "nodes", 0, case_correctly("sub_aggregations"),
+              case_correctly("seasons_nested"), "nodes", index, case_correctly("aggregated_values"),
+              "record", "wins", "bad"
+            ]
+          )
+        end
+        expect(response.fetch("errors")).to contain_exactly(*expected_bad_errors)
 
         expect(team_aggs).to eq({
           case_correctly("nodes") => [
@@ -658,7 +822,8 @@ module ElasticGraph
                       case_correctly("aggregated_values") => {
                         "record" => {"wins" => {
                           case_correctly("approximate_avg") => 40.0,
-                          case_correctly("exact_max") => 50
+                          case_correctly("exact_max") => 50,
+                          "bad" => nil
                         }}
                       },
                       case_correctly("sub_aggregations") => {
@@ -706,7 +871,8 @@ module ElasticGraph
                       case_correctly("aggregated_values") => {
                         "record" => {"wins" => {
                           case_correctly("approximate_avg") => 40.0,
-                          case_correctly("exact_max") => 40
+                          case_correctly("exact_max") => 40,
+                          "bad" => nil
                         }}
                       },
                       case_correctly("sub_aggregations") => {case_correctly("players_nested") => {case_correctly("nodes") => []}}
@@ -717,7 +883,8 @@ module ElasticGraph
                       case_correctly("aggregated_values") => {
                         "record" => {"wins" => {
                           case_correctly("approximate_avg") => nil,
-                          case_correctly("exact_max") => nil
+                          case_correctly("exact_max") => nil,
+                          "bad" => nil
                         }}
                       },
                       case_correctly("sub_aggregations") => {case_correctly("players_nested") => {case_correctly("nodes") => []}}
@@ -728,7 +895,8 @@ module ElasticGraph
                       case_correctly("aggregated_values") => {
                         "record" => {"wins" => {
                           case_correctly("approximate_avg") => 40.0,
-                          case_correctly("exact_max") => 40
+                          case_correctly("exact_max") => 40,
+                          "bad" => nil
                         }}
                       },
                       case_correctly("sub_aggregations") => {case_correctly("players_nested") => {case_correctly("nodes") => []}}
@@ -739,7 +907,8 @@ module ElasticGraph
                       case_correctly("aggregated_values") => {
                         "record" => {"wins" => {
                           case_correctly("approximate_avg") => 50.0,
-                          case_correctly("exact_max") => 50
+                          case_correctly("exact_max") => 50,
+                          "bad" => nil
                         }}
                       },
                       case_correctly("sub_aggregations") => {case_correctly("players_nested") => {case_correctly("nodes") => []}}
@@ -983,8 +1152,8 @@ module ElasticGraph
         ]
       end
 
-      def aggregate_season_counts_grouped_by(*grouping_expressions, team_aggregations_args: {}, teams_has_next_page: false, seasons_has_next_page: false, **args)
-        response = call_graphql_query(<<~EOS)
+      def aggregate_season_counts_grouped_by(*grouping_expressions, team_aggregations_args: {}, allow_errors: false, teams_has_next_page: false, seasons_has_next_page: false, **args)
+        response = call_graphql_query(<<~EOS, allow_errors: allow_errors)
           query {
             team_aggregations#{graphql_args(team_aggregations_args)} {
               #{page_info_snippet}
@@ -1011,6 +1180,8 @@ module ElasticGraph
             upper_bound
           }
         EOS
+
+        return response if allow_errors
 
         team_node = get_single_aggregations_node_from(response, "team_aggregations", parent_field_name: "data", has_next_page: teams_has_next_page)
         get_aggregations_nodes_from(team_node, "seasons_nested", has_next_page: seasons_has_next_page)
@@ -1053,11 +1224,11 @@ module ElasticGraph
         end
       end
 
-      def count_detail_of(count)
+      def count_detail_of(count, upper_bound: count)
         {
           case_correctly("approximate_value") => count,
-          case_correctly("exact_value") => count,
-          case_correctly("upper_bound") => count
+          case_correctly("exact_value") => (count if upper_bound == count),
+          case_correctly("upper_bound") => upper_bound
         }
       end
 

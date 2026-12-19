@@ -102,6 +102,61 @@ ElasticGraph.define_schema do |schema|
 end
 ```
 
+## Indexing Support
+
+Beyond schema definition, this gem provides an adapter used by `elasticgraph-indexer` to ingest JSON events. The
+adapter validates each event envelope against the JSON schema identified by the event's `json_schema_version`,
+builds an `ElasticGraph::Indexer::Event` for each valid envelope, validates each record, and prepares records for
+indexing using that version's view of the schema.
+
+JSON ingestion is enabled automatically for schemas defined with this gem's `SchemaDefinition::APIExtension`;
+no indexer configuration is needed.
+
+This gem also provides the `be_a_valid_elastic_graph_event` RSpec matcher (via
+`require "elastic_graph/json_ingestion/spec_support/event_matcher"`) for testing that publisher events
+conform to your schema.
+
+## Processing JSON Lines Payloads
+
+`ElasticGraph::JSONIngestion::Indexer` wraps the format-neutral `ElasticGraph::Indexer` with JSON Lines decoding:
+
+```ruby
+require "elastic_graph/json_ingestion/indexer"
+
+indexer = ElasticGraph::JSONIngestion::Indexer.from_yaml_file("config/settings/local.yaml")
+json_lines_payload = $stdin.read
+indexer.process(json_lines_payload) unless json_lines_payload.empty?
+```
+
+Use `#process_returning_failures` when individual failures must be handled by the caller. It accepts decoded
+events, so a transport that must add metadata or combine several payloads into one bulk operation can call
+`#decode` first, adjust the decoded events, and then process them:
+
+```ruby
+require "elastic_graph/json_ingestion/indexer"
+
+indexer = ElasticGraph::JSONIngestion::Indexer.from_yaml_file("config/settings/local.yaml")
+
+# One JSON Lines payload per blank-line-delimited chunk.
+payloads = $stdin.read.split("\n\n")
+decoded_events = payloads.flat_map { |payload| indexer.decode(payload) }
+
+unless decoded_events.empty?
+  failures = indexer.process_returning_failures(decoded_events)
+  abort "#{failures.size} of #{decoded_events.size} event(s) failed." if failures.any?
+end
+```
+
+The wrapper accepts an existing `ElasticGraph::Indexer`, so independent JSON and protobuf wrappers can share the
+same format-neutral indexer and its datastore clients:
+
+```ruby
+require "elastic_graph/json_ingestion/indexer"
+
+base_indexer = ElasticGraph::Indexer.from_yaml_file("config/settings/local.yaml")
+json_indexer = ElasticGraph::JSONIngestion::Indexer.new(base_indexer)
+```
+
 ## Dependency Diagram
 
 ```mermaid
@@ -111,7 +166,13 @@ graph LR;
     classDef externalGemStyle fill:#E0EFFF,stroke:#70A1D7,color:#2980B9;
     elasticgraph-json_ingestion["elasticgraph-json_ingestion"];
     class elasticgraph-json_ingestion targetGemStyle;
+    elasticgraph-indexer["elasticgraph-indexer"];
+    elasticgraph-json_ingestion --> elasticgraph-indexer;
+    class elasticgraph-indexer otherEgGemStyle;
     elasticgraph-support["elasticgraph-support"];
     elasticgraph-json_ingestion --> elasticgraph-support;
     class elasticgraph-support otherEgGemStyle;
+    elasticgraph-indexer_lambda["elasticgraph-indexer_lambda"];
+    elasticgraph-indexer_lambda --> elasticgraph-json_ingestion;
+    class elasticgraph-indexer_lambda otherEgGemStyle;
 ```

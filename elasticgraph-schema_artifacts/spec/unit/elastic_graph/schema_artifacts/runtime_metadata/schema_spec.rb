@@ -63,13 +63,14 @@ module ElasticGraph
                 ],
                 graphql_fields_by_name: {
                   "name_graphql" => GraphQLField.new(
-                    computation_detail: nil,
+                    computation_function: nil,
                     name_in_index: "name_index",
                     relation: nil,
-                    resolver: ConfiguredGraphQLResolver.new(:self, {arg1: 17})
+                    resolver: ConfiguredGraphQLResolver.new(:self, {arg1: 17}),
+                    object_grouping_leaf_type_name: "String"
                   ),
                   "parent" => GraphQLField.new(
-                    computation_detail: nil,
+                    computation_function: nil,
                     name_in_index: "parent",
                     relation: Relation.new(
                       foreign_key: "grandparents.parents.some_id",
@@ -77,16 +78,15 @@ module ElasticGraph
                       additional_filter: {"flag_field" => {"equalToAnyOf" => [true]}},
                       foreign_key_nested_paths: ["grandparents", "grandparents.parents"]
                     ),
-                    resolver: ConfiguredGraphQLResolver.new(:self, {})
+                    resolver: ConfiguredGraphQLResolver.new(:self, {}),
+                    object_grouping_leaf_type_name: nil
                   ),
                   "sum" => GraphQLField.new(
-                    computation_detail: ComputationDetail.new(
-                      empty_bucket_value: 0,
-                      function: :sum
-                    ),
+                    computation_function: :sum,
                     name_in_index: "sum",
                     relation: nil,
-                    resolver: ConfiguredGraphQLResolver.new(:self, {})
+                    resolver: ConfiguredGraphQLResolver.new(:self, {}),
+                    object_grouping_leaf_type_name: nil
                   )
                 },
                 elasticgraph_category: :some_category,
@@ -200,6 +200,7 @@ module ElasticGraph
                 "graphql_fields_by_name" => {
                   "name_graphql" => {
                     "name_in_index" => "name_index",
+                    "object_grouping_leaf_type_name" => "String",
                     "resolver" => {"name" => "self", "config" => {"arg1" => 17}}
                   },
                   "parent" => {
@@ -212,10 +213,7 @@ module ElasticGraph
                     "resolver" => {"name" => "self"}
                   },
                   "sum" => {
-                    "computation_detail" => {
-                      "empty_bucket_value" => 0,
-                      "function" => "sum"
-                    },
+                    "computation_function" => "sum",
                     "resolver" => {"name" => "self"}
                   }
                 },
@@ -348,9 +346,10 @@ module ElasticGraph
             "FieldsByGraphQLOnly" => object_type_with(graphql_fields_by_name: {
               "name_graphql" => GraphQLField.new(
                 name_in_index: "name_index",
-                computation_detail: nil,
+                computation_function: nil,
                 relation: nil,
-                resolver: ConfiguredGraphQLResolver.new(:self, {})
+                resolver: ConfiguredGraphQLResolver.new(:self, {}),
+                object_grouping_leaf_type_name: nil
               )
             }),
             "NoMetadata" => object_type_with
@@ -457,11 +456,11 @@ module ElasticGraph
 
         def paths_to_non_alphabetical_hashes_in(hash, parent_path: [])
           paths = []
-          # :nocov: -- only fully covered when the test above fails
+          # simplecov:disable -- only fully covered when the test above fails
           if hash.keys != hash.keys.sort
             paths << (parent_path.empty? ? "<ROOT>" : parent_path.join("."))
           end
-          # :nocov:
+          # simplecov:enable
 
           hash.flat_map do |key, value|
             if value.is_a?(::Hash)

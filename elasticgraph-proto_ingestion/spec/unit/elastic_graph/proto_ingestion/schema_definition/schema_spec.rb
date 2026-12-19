@@ -45,18 +45,36 @@ module ElasticGraph
 
             package elasticgraph;
 
+            import "google/protobuf/timestamp.proto";
+
             // An account in the system.
             message Account {
               // The account's unique identifier.
-              string id = 1;
-              .elasticgraph.Status status = 2;
-              .elasticgraph.Address address = 3;
+              optional string id = 1;
+
+              optional .elasticgraph.Status status = 2;
+              optional .elasticgraph.Address address = 3;
               repeated string tags = 4;
             }
 
             message Address {
-              string street = 1;
-              string city = 2;
+              optional string street = 1;
+              optional string city = 2;
+            }
+
+            message ElasticGraphEventBatch {
+              repeated ElasticGraphEventEnvelope events = 1;
+            }
+
+            message ElasticGraphEventEnvelope {
+              optional string op = 1;
+              optional string id = 2;
+              optional int64 version = 3;
+              map<string, google.protobuf.Timestamp> latency_timestamps = 4;
+
+              oneof record {
+                .elasticgraph.Account account = 5;
+              }
             }
 
             // The status of an account.
@@ -66,8 +84,10 @@ module ElasticGraph
               // The default value when no enum value has been explicitly set. Do not use this value.
               // See https://protobuf.dev/programming-guides/proto3/#enum-default.
               STATUS_UNSPECIFIED = 0;
+
               // The account is active.
               STATUS_ACTIVE = 1;
+
               STATUS_INACTIVE = 2;
             }
           PROTO
@@ -96,164 +116,28 @@ module ElasticGraph
             end
           end
 
-          expect(proto.scan(/^(?:enum|message) (\w+) \{/).flatten).to eq(%w[Alpha Beta Yak Zulu])
+          expect(proto.scan(/^(?:enum|message) (\w+) \{/).flatten).to eq(%w[Alpha Beta ElasticGraphEventBatch ElasticGraphEventEnvelope Yak Zulu])
         end
 
-        it "generates oneof wrappers for indexed interface and union types" do
+        it "represents lists of lists with generated wrapper messages" do
           proto = define_proto_schema do |s|
-            s.object_type "Car" do |t|
-              t.implements "Vehicle"
+            s.object_type "Matrix" do |t|
               t.field "id", "ID"
-              t.field "doors", "Int"
-            end
-
-            s.object_type "Bike" do |t|
-              t.implements "Vehicle"
-              t.field "id", "ID"
-              t.field "gears", "Int"
-            end
-
-            s.interface_type "Vehicle" do |t|
-              t.field "id", "ID"
-              t.index "vehicles"
-            end
-
-            s.object_type "Person" do |t|
-              t.field "id", "ID"
-              t.field "name", "String"
-            end
-
-            s.object_type "Company" do |t|
-              t.field "id", "ID"
-              t.field "stock_ticker", "String"
-            end
-
-            s.union_type "Inventor" do |t|
-              t.subtypes "Person", "Company"
-              t.index "inventors"
+              t.field "values", "[[Float!]!]!"
+              t.index "matrices"
             end
           end
 
-          expect(proto_type_def_from(proto, "Vehicle")).to eq(<<~PROTO.strip)
-            message Vehicle {
-              oneof value {
-                .elasticgraph.Car car = 1;
-                .elasticgraph.Bike bike = 2;
+          expect(proto_type_def_from(proto, "Matrix")).to eq(<<~PROTO.strip)
+            message Matrix {
+              optional string id = 1;
+              repeated .elasticgraph.Matrix.ValuesList values = 2;
+
+              message ValuesList {
+                repeated double values = 1;
               }
             }
           PROTO
-          expect(proto_type_def_from(proto, "Inventor")).to eq(<<~PROTO.strip)
-            message Inventor {
-              oneof value {
-                .elasticgraph.Person person = 1;
-                .elasticgraph.Company company = 2;
-              }
-            }
-          PROTO
-          expect(proto_type_def_from(proto, "Car")).to include("string id = 1;", "int32 doors = 2;")
-          expect(proto_type_def_from(proto, "Bike")).to include("string id = 1;", "int32 gears = 2;")
-          expect(proto_type_def_from(proto, "Person")).to include("string id = 1;", "string name = 2;")
-          expect(proto_type_def_from(proto, "Company")).to include("string id = 1;", "string stock_ticker = 2;")
-          expect(proto_type_def_from(proto, "Missing")).to be_nil
-          expect(proto).not_to include("__typename")
-        end
-
-        it "flattens nested interfaces" do
-          proto = define_proto_schema do |s|
-            s.object_type "Car" do |t|
-              t.implements "MotorVehicle"
-              t.field "id", "ID"
-            end
-
-            s.interface_type "MotorVehicle" do |t|
-              t.implements "Vehicle"
-              t.field "id", "ID"
-            end
-
-            s.interface_type "Vehicle" do |t|
-              t.field "id", "ID"
-              t.index "vehicles"
-            end
-          end
-
-          expect(proto_type_def_from(proto, "Vehicle")).to eq(<<~PROTO.strip)
-            message Vehicle {
-              oneof value {
-                .elasticgraph.Car car = 1;
-              }
-            }
-          PROTO
-          expect(proto_type_def_from(proto, "Car")).to include("string id = 1;")
-          expect(proto_type_def_from(proto, "MotorVehicle")).to be_nil
-        end
-
-        it "snake-cases multiword oneof alternatives" do
-          proto = define_proto_schema do |s|
-            s.object_type "DeliveryVehicle" do |t|
-              t.implements "Vehicle"
-              t.field "id", "ID"
-            end
-
-            s.interface_type "Vehicle" do |t|
-              t.field "id", "ID"
-              t.index "vehicles"
-            end
-          end
-
-          expect(proto_type_def_from(proto, "Vehicle")).to eq(<<~PROTO.strip)
-            message Vehicle {
-              oneof value {
-                .elasticgraph.DeliveryVehicle delivery_vehicle = 1;
-              }
-            }
-          PROTO
-        end
-
-        it "rejects lists of lists" do
-          expect {
-            define_proto_schema do |s|
-              s.object_type "Matrix" do |t|
-                t.field "id", "ID"
-                t.field "values", "[[Float!]!]!"
-                t.index "matrices"
-              end
-            end
-          }.to raise_error(Errors::SchemaError, a_string_including(
-            "Field `Matrix.values` has type `[[Float!]!]!`",
-            "Protocol Buffers cannot represent lists of lists directly",
-            "at most one list level"
-          ))
-        end
-
-        it "uses custom proto scalar mappings" do
-          proto = define_proto_schema do |s|
-            s.scalar_type "CustomTimestamp" do |t|
-              t.mapping type: "date"
-              t.protobuf type: "int64"
-            end
-
-            s.object_type "Event" do |t|
-              t.field "id", "ID"
-              t.field "occurred_at", "CustomTimestamp"
-              t.index "events"
-            end
-          end
-
-          expect(proto_type_def_from(proto, "Event")).to include("int64 occurred_at = 2;")
-        end
-
-        it "uses public field names in schema.proto when `name_in_index` differs" do
-          proto = define_proto_schema do |s|
-            s.object_type "Widget" do |t|
-              t.field "id", "ID"
-              t.field "display_name", "String", name_in_index: "display_name_in_index"
-              t.index "widgets"
-            end
-          end
-
-          widget = proto_type_def_from(proto, "Widget")
-          expect(widget).to include("string display_name = 2;")
-          expect(widget).not_to include("display_name_in_index")
         end
 
         it "renders independently each time it is called" do
@@ -267,7 +151,8 @@ module ElasticGraph
           generator = Schema.new(
             state: results.state,
             all_types: results.send(:all_types),
-            package_name: "elasticgraph"
+            ingestion_state: results.state.proto_ingestion_state,
+            ingestible_types_by_name: results.ingestible_types_by_name
           )
 
           first_generation = generator.to_proto
@@ -275,42 +160,6 @@ module ElasticGraph
           second_generation = generator.to_proto
           expect(second_generation).to eq(first_generation)
           expect(second_generation).not_to be(first_generation)
-        end
-
-        it "raises when a custom scalar is defined without a protobuf type" do
-          expect {
-            define_proto_schema do |s|
-              s.scalar_type "UnconfiguredScalar" do |t|
-                t.mapping type: "keyword"
-              end
-            end
-          }.to raise_error(Errors::SchemaError, a_string_including(
-            "Protobuf type not configured for scalar type `UnconfiguredScalar`.",
-            "call `protobuf type:"
-          ))
-        end
-
-        it "does not require a protobuf type for GraphQL-only scalars" do
-          proto = define_proto_schema do |s|
-            s.scalar_type "GraphQLOnlyScalar" do |t|
-              t.mapping type: "keyword"
-              t.graphql_only true
-            end
-          end
-
-          expect(proto).to eq("")
-        end
-
-        it "resolves proto field types for built-in scalars that are renamed via `type_name_overrides`" do
-          proto = define_proto_schema(type_name_overrides: {"JsonSafeLong" => "BigNumber"}) do |s|
-            s.object_type "Account" do |t|
-              t.field "id", "ID"
-              t.field "amount", "BigNumber"
-              t.index "accounts"
-            end
-          end
-
-          expect(proto_type_def_from(proto, "Account")).to include("int64 amount = 2;")
         end
 
         it "prefixes enum values" do

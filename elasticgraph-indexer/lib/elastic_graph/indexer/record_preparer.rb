@@ -11,58 +11,6 @@ require "elastic_graph/errors"
 module ElasticGraph
   class Indexer
     class RecordPreparer
-      # Provides the ability to get a `RecordPreparer` for a specific JSON schema version.
-      class Factory
-        def initialize(schema_artifacts)
-          @schema_artifacts = schema_artifacts
-
-          scalar_types_by_name = schema_artifacts.runtime_metadata.scalar_types_by_name
-          indexing_preparer_by_scalar_type_name = ::Hash.new do |hash, type_name|
-            hash[type_name] = scalar_types_by_name[type_name]&.load_indexing_preparer&.extension_class
-          end # : ::Hash[::String, SchemaArtifacts::RuntimeMetadata::extensionClass?]
-
-          @preparers_by_json_schema_version = ::Hash.new do |hash, version|
-            hash[version] = RecordPreparer.new(
-              indexing_preparer_by_scalar_type_name,
-              build_type_metas_from(@schema_artifacts.json_schemas_for(version))
-            )
-          end
-        end
-
-        # Gets the `RecordPreparer` for the given JSON schema version.
-        def for_json_schema_version(json_schema_version)
-          @preparers_by_json_schema_version[json_schema_version] # : RecordPreparer
-        end
-
-        # Gets the `RecordPreparer` for the latest JSON schema version. Intended primarily
-        # for use in tests for convenience.
-        def for_latest_json_schema_version
-          for_json_schema_version(@schema_artifacts.latest_json_schema_version)
-        end
-
-        private
-
-        def build_type_metas_from(json_schemas)
-          json_schemas.fetch("$defs").filter_map do |type, type_def|
-            next if type == EVENT_ENVELOPE_JSON_SCHEMA_NAME
-
-            properties = type_def.fetch("properties") do
-              {} # : ::Hash[::String, untyped]
-            end # : ::Hash[::String, untyped]
-
-            eg_meta_by_field_name = properties.filter_map do |prop_name, prop|
-              eg_meta = prop["ElasticGraph"]
-              [prop_name, eg_meta] if eg_meta
-            end.to_h
-
-            TypeMetadata.new(
-              name: type,
-              eg_meta_by_field_name: eg_meta_by_field_name
-            )
-          end
-        end
-      end
-
       # An alternate `RecordPreparer` implementation that implements the identity function:
       # it just echoes back the record it is given.
       #
@@ -78,8 +26,8 @@ module ElasticGraph
 
       def initialize(indexing_preparer_by_scalar_type_name, type_metas)
         @indexing_preparer_by_scalar_type_name = indexing_preparer_by_scalar_type_name
-        @eg_meta_by_field_name_by_concrete_type = type_metas.to_h do |meta|
-          [meta.name, meta.eg_meta_by_field_name]
+        @fields_by_name_by_concrete_type = type_metas.to_h do |meta|
+          [meta.name, meta.fields_by_name]
         end
       end
 
@@ -111,12 +59,12 @@ module ElasticGraph
           element_type_name = type_name.delete_prefix("[").delete_suffix("]")
           value.map { |v| prepare_for_index(element_type_name, v, mapping_properties) }
         when ::Hash
-          # `@eg_meta_by_field_name_by_concrete_type` does not have abstract types in it (e.g. type unions).
+          # `@fields_by_name_by_concrete_type` does not have abstract types in it (e.g. type unions).
           # Instead, it'll have each concrete subtype in it.
           #
           # If `type_name` is an abstract type, we need to look at the `__typename` field to see
           # what the concrete subtype is. `__typename` is required on abstract types and indicates that.
-          eg_meta_by_field_name = @eg_meta_by_field_name_by_concrete_type.fetch(value["__typename"] || type_name)
+          fields_by_name = @fields_by_name_by_concrete_type.fetch(value["__typename"] || type_name)
 
           # We only want to consider __typename if it's in the per-record mapping in order to determine
           # whether __typename is required on records. When it's a constant_keyword it exists at the index
@@ -128,10 +76,10 @@ module ElasticGraph
             if field_name == "__typename"
               # Only include __typename if the index mapping has it at this position.
               [field_name, field_value] if typename_in_record_mapping
-            elsif (eg_meta = eg_meta_by_field_name[field_name])
-              name_in_index = eg_meta.fetch("nameInIndex")
+            elsif (field = fields_by_name[field_name])
+              name_in_index = field.name_in_index
               nested_mapping_properties = mapping_properties&.dig(name_in_index, "properties")
-              [name_in_index, prepare_for_index(eg_meta.fetch("type"), field_value, nested_mapping_properties)]
+              [name_in_index, prepare_for_index(field.type, field_value, nested_mapping_properties)]
             end
           end.to_h
 
@@ -150,12 +98,24 @@ module ElasticGraph
         end
       end
 
-      TypeMetadata = ::Data.define(
-        # The name of the type this metadata object is for.
-        :name,
-        # The per-field ElasticGraph metadata, keyed by field name.
-        :eg_meta_by_field_name
-      )
+      # Ingestion-format-neutral metadata about a single indexed field. Ingestion adapters build
+      # these from whatever source describes their format (e.g. `elasticgraph-json_ingestion`
+      # derives them from the versioned JSON schemas), so the indexer itself does not need to know
+      # how any particular ingestion format describes its fields.
+      #
+      # @!attribute [r] type
+      #   @return [String] name of the ElasticGraph type of this field
+      # @!attribute [r] name_in_index
+      #   @return [String] name of this field in the index
+      FieldMetadata = ::Data.define(:type, :name_in_index)
+
+      # Ingestion-format-neutral metadata about a single indexed type.
+      #
+      # @!attribute [r] name
+      #   @return [String] the name of the type this metadata object is for
+      # @!attribute [r] fields_by_name
+      #   @return [Hash<String, FieldMetadata>] metadata for each of the type's fields, keyed by field name
+      TypeMetadata = ::Data.define(:name, :fields_by_name)
     end
   end
 end

@@ -17,7 +17,7 @@ require "elastic_graph/support/memoizable_data"
 module ElasticGraph
   class Indexer
     module Operation
-      class Update < Support::MemoizableData.define(:event, :prepared_record, :destination_index_def, :update_target, :doc_id, :destination_index_mapping)
+      class Update < Support::MemoizableData.define(:event, :prepared_record, :destination_index_def, :update_target, :doc_id, :destination_index_mapping, :conflict_retries)
         # @dynamic event, destination_index_def, doc_id
 
         def self.operations_for(
@@ -25,19 +25,24 @@ module ElasticGraph
           destination_index_def:,
           record_preparer:,
           update_target:,
-          destination_index_mapping:
+          destination_index_mapping:,
+          conflict_retries:
         )
           prepared_record = record_preparer.prepare_for_index(
-            event["type"],
-            event["record"] || {"id" => event["id"]},
+            event.type,
+            event.record,
             destination_index_mapping.fetch("properties")
           )
 
-          Support::HashUtil
-            .fetch_leaf_values_at_path(prepared_record, update_target.id_source.split("."))
-            .reject { |id| id.to_s.strip.empty? }
-            .uniq
-            .map { |doc_id| new(event, prepared_record, destination_index_def, update_target, doc_id, destination_index_mapping) }
+          doc_ids_from(Support::HashUtil.fetch_leaf_values_at_path(prepared_record, update_target.id_source.split(".")) { [] })
+            .map { |doc_id| new(event, prepared_record, destination_index_def, update_target, doc_id, destination_index_mapping, conflict_retries) }
+        end
+
+        # Returns the IDs of the documents to update, given the values at an update target's `id_source`.
+        # A blank value identifies no document. Ingestion adapters use this to skip checks for targets that
+        # build no operations.
+        def self.doc_ids_from(id_source_values)
+          id_source_values.reject { |id| id.to_s.strip.empty? }.uniq
         end
 
         def to_datastore_bulk
@@ -78,15 +83,15 @@ module ElasticGraph
         end
 
         def description
-          if update_target.type == event.fetch("type")
+          if update_target.type == event.type
             "#{update_target.type} update"
           else
-            "#{update_target.type} update (from #{event.fetch("type")})"
+            "#{update_target.type} update (from #{event.type})"
           end
         end
 
         def inspect
-          "#<#{self.class.name} event=#{EventID.from_event(event)} target=#{update_target.type}>"
+          "#<#{self.class.name} event=#{event.event_id} target=#{update_target.type}>"
         end
         alias_method :to_s, :inspect
 
@@ -98,9 +103,6 @@ module ElasticGraph
 
         private
 
-        # The number of retries of the update script we'll have the datastore attempt on concurrent modification conflicts.
-        CONFLICT_RETRIES = 5
-
         def metadata
           {
             _index: destination_index_def.index_name_for_writes(prepared_record, timestamp_field_path: update_target.rollover_timestamp_value_source),
@@ -110,7 +112,7 @@ module ElasticGraph
               route_with_path: update_target.routing_value_source,
               id_path: update_target.id_source
             ),
-            retry_on_conflict: CONFLICT_RETRIES
+            retry_on_conflict: conflict_retries
           }.compact
         end
 
@@ -141,7 +143,7 @@ module ElasticGraph
         def script_params
           initial_params = update_target.params_for(
             doc_id: doc_id,
-            event: event,
+            event: event.to_h.transform_keys(&:to_s),
             prepared_record: prepared_record
           )
 

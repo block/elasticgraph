@@ -35,12 +35,13 @@ module ElasticGraph
 
       # Processes a batch of indexing operations by dumping them to S3 as gzipped JSONL files.
       # Operations are grouped by GraphQL type and JSON schema version, with each group written to a separate file.
+      # Formats without a JSON schema version use an `unversioned` partition.
       #
       # @param operations [Array<Operation>] the indexing operations to process
       # @param refresh [Boolean] ignored (included for interface compatibility with DatastoreIndexingRouter)
       # @return [BulkResult] result containing success status for all operations
       def bulk(operations, refresh: false)
-        operations_by_type_and_json_schema_version = operations.group_by { |op| [op.event.fetch("type"), op.event.fetch(JSON_SCHEMA_VERSION_KEY)] }
+        operations_by_type_and_json_schema_version = operations.group_by { |op| [op.event.type, op.event.schema_version] } # : ::Hash[[::String, ::Integer?], ::Array[::ElasticGraph::Indexer::operation]]
 
         @logger.info({
           "message_type" => LOG_MSG_RECEIVED_BATCH,
@@ -81,7 +82,7 @@ module ElasticGraph
 
         ops_and_results = operations.map do |op|
           [op, ::ElasticGraph::Indexer::Operation::Result.success_of(op)]
-        end # : ::Array[[::ElasticGraph::Indexer::_Operation, ::ElasticGraph::Indexer::Operation::Result]]
+        end # : ::Array[[::ElasticGraph::Indexer::operation, ::ElasticGraph::Indexer::Operation::Result]]
 
         ::ElasticGraph::Indexer::DatastoreIndexingRouter::BulkResult.new({"warehouse" => ops_and_results})
       end
@@ -104,7 +105,7 @@ module ElasticGraph
         [
           @s3_file_prefix,
           type,
-          "v#{json_schema_version}",
+          json_schema_version ? "v#{json_schema_version}" : "unversioned",
           date,
           "#{uuid}.jsonl.gz"
         ].join("/")
@@ -113,7 +114,7 @@ module ElasticGraph
       def build_jsonl_file_from(operations)
         operation_payloads = operations.filter_map do |op|
           # Only include operations where the update target matches the event type (excludes derived indices)
-          next nil if op.update_target.type != op.event.fetch("type")
+          next nil if op.update_target.type != op.event.type
 
           params = op.to_datastore_bulk[1].fetch(:script).fetch(:params)
           data = params.fetch("topLevelFields").merge({

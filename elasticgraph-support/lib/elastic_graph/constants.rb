@@ -31,6 +31,10 @@ module ElasticGraph
   # @private
   DATE_TIME_PRECISION = 3
 
+  # Zoom levels supported by datastore Web Mercator XYZ tile aggregations.
+  # @private
+  GEO_TILE_ZOOM_LEVELS = 0..29
+
   # HTTP header that ElasticGraph HTTP implementations (e.g. elasticgraph-rack, elasticgraph-lambda)
   # look at to determine a client-specified request timeout.
   # @private
@@ -137,6 +141,10 @@ module ElasticGraph
   # @private
   JSON_SCHEMA_VERSION_KEY = "json_schema_version"
 
+  # The key that identifies the ingestion format of a decoded event.
+  # @return [String]
+  INGESTION_FORMAT_KEY = "ingestion_format"
+
   # String that goes in the middle of a rollover index name, used to mark it as a rollover
   # index (and split on to parse a rollover index name).
   # @private
@@ -152,7 +160,7 @@ module ElasticGraph
   #
   # Note: this constant is automatically kept up-to-date by our `schema_artifacts:dump` rake task.
   # @private
-  INDEX_DATA_UPDATE_SCRIPT_ID = "update_index_data_27fac9da6430f05440528c771880c7e6"
+  INDEX_DATA_UPDATE_SCRIPT_ID = "update_index_data_0d2f593f4c3c3084ec4533148311dfca"
 
   # When an update script has a no-op result we often want to communicate more information about
   # why it was a no-op back to ElasticGraph from the script. The only way to do that is to throw

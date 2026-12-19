@@ -35,7 +35,7 @@ module ElasticGraph
       def process(events, refresh_indices: false)
         failures = process_returning_failures(events, refresh_indices: refresh_indices)
         return if failures.empty?
-        raise IndexingFailuresError.for(failures: failures, events: events)
+        raise IndexingFailuresError.for(failures: failures, event_count: events.size)
       end
 
       # Like `process`, but returns failures instead of raising an exception.
@@ -44,6 +44,14 @@ module ElasticGraph
         factory_results_by_event = events.to_h { |event| [event, @operation_factory.build(event)] }
 
         factory_results = factory_results_by_event.values
+        # Adapters may replace a native record or resolve an abstract type during validation.
+        # Datastore results refer to that normalized operation event, not the original input.
+        factory_results_by_operation_event = {} # : ::Hash[event, Operation::Factory::BuildResult]
+        factory_results.each do |factory_result|
+          factory_result.operations.each { |operation| factory_results_by_operation_event[operation.event] = factory_result }
+        end
+
+        log_skipped_record_validations(factory_results)
 
         bulk_result = @datastore_router.bulk(factory_results.flat_map(&:operations), refresh: refresh_indices)
         successful_operations = bulk_result.successful_operations(check_failures: false)
@@ -51,9 +59,9 @@ module ElasticGraph
         calculate_latency_metrics(successful_operations, bulk_result.noop_results)
 
         all_failures =
-          factory_results.map(&:failed_event_error).compact +
+          factory_results.filter_map(&:failed_event_error) +
           bulk_result.failure_results.map do |result|
-            all_operations_for_event = factory_results_by_event.fetch(result.event).operations
+            all_operations_for_event = factory_results_by_operation_event.fetch(result.event).operations
             FailedEventError.from_failed_operation_result(result, all_operations_for_event.to_set)
           end
 
@@ -61,6 +69,26 @@ module ElasticGraph
       end
 
       private
+
+      # Emits a single aggregate log line per batch when any records had their per-record validation
+      # skipped (via `skip_record_validation_percents_by_type`). Skipping a safety check should never be
+      # silent, but per-record logging would be untenable at backfill scale (a `100` percent is one line
+      # per record), so we tally by type and log once. Mirrors the batch-level
+      # `ElasticGraphIndexingLatencies` log.
+      #
+      # A skipped record that then failed is deliberately absent from the tally: `Operation::Factory`
+      # re-runs the skipped validation when building its operations raises, so such a record ended up
+      # validated after all, and is already reported as a failed event.
+      def log_skipped_record_validations(factory_results)
+        counts_by_type = factory_results.filter_map(&:type_with_skipped_validation).tally
+        return if counts_by_type.empty?
+
+        @logger.info({
+          "message_type" => "RecordValidationSkipped",
+          "count" => counts_by_type.values.sum,
+          "counts_by_type" => counts_by_type
+        })
+      end
 
       def categorize_failures(failures, events)
         source_event_versions_by_cluster_by_op = @datastore_router.source_event_versions_in_index(
@@ -87,7 +115,7 @@ module ElasticGraph
         end
 
         if superseded_failures.any?
-          superseded_ids = superseded_failures.map { |f| EventID.from_event(f.event).to_s }
+          superseded_ids = superseded_failures.map { |f| f.event.event_id.to_s }
           @logger.warn(
             "Ignoring #{superseded_ids.size} malformed event(s) because they have been superseded " \
             "by corrected events targeting the same id: #{superseded_ids.join(", ")}."
@@ -107,7 +135,7 @@ module ElasticGraph
           latencies_in_ms_from = {} # : Hash[String, Integer]
           slo_results = {} # : Hash[String, String]
 
-          latency_timestamps = event.fetch("latency_timestamps", _ = {})
+          latency_timestamps = event.latency_timestamps
           latency_timestamps.each do |ts_name, ts_value|
             metric_value = ((current_time - Time.iso8601(ts_value)) * 1000).round
 
@@ -122,10 +150,10 @@ module ElasticGraph
 
           @logger.info({
             "message_type" => "ElasticGraphIndexingLatencies",
-            "message_id" => event["message_id"],
-            "event_type" => event.fetch("type"),
-            "event_id" => EventID.from_event(event).to_s,
-            JSON_SCHEMA_VERSION_KEY => event.fetch(JSON_SCHEMA_VERSION_KEY),
+            "message_id" => event.message_id,
+            "event_type" => event.type,
+            "event_id" => event.event_id.to_s,
+            "schema_version" => event.schema_version,
             "latencies_in_ms_from" => latencies_in_ms_from,
             "slo_results" => slo_results,
             "result" => result

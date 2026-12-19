@@ -1,25 +1,28 @@
 module ElasticGraph
   class Indexer
     class FailedEventError < Errors::Error
+      extend ::Forwardable
+      include _IndexingFailure
+
       attr_reader main_message: ::String
-      attr_reader event: ::Hash[::String, untyped]
-      attr_reader operations: ::Set[_Operation]
-      attr_reader versioned_operations: ::Array[_Operation]
+      attr_reader event: event
+      attr_reader operations: ::Set[operation]
+      attr_reader versioned_operations: ::Array[operation]
       attr_reader id: ::String
       attr_reader full_id: ::String
       attr_reader op: ::String
       attr_reader type: ::String
       attr_reader version: ::Integer
-      attr_reader record: ::Hash[::String, untyped]?
+      attr_reader record: untyped
 
       def self.from_failed_operation_result: (
         Operation::Result,
-        ::Set[_Operation]
+        ::Set[operation]
       ) -> FailedEventError
 
       def initialize: (
-        event: ::Hash[::String, untyped],
-        operations: ::Set[_Operation],
+        event: event,
+        operations: ::Set[operation],
         main_message: ::String
       ) -> void
     end

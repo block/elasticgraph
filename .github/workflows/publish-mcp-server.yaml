@@ -16,10 +16,10 @@ jobs:
         working-directory: ai_tools/elasticgraph-mcp-server
 
     steps:
-    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      uses: actions/setup-python@v7.1.0
       with:
         python-version: '3.13'
 
@@ -51,10 +51,10 @@ jobs:
         working-directory: ai_tools/elasticgraph-mcp-server
 
     steps:
-    - uses: actions/checkout@9c091bb21b7c1c1d1991bb908d89e4e9dddfe3e0 # v7.0.0
+    - uses: actions/checkout@v7.0.1
 
     - name: Set up Python
-      uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6.3.0
+      uses: actions/setup-python@v7.1.0
       with:
         python-version: '3.13'
 
@@ -67,7 +67,7 @@ jobs:
       run: python -m build
 
     - name: Upload dist as artifact
-      uses: actions/upload-artifact@v7.0.1
+      uses: actions/upload-artifact@v7.0.2
       with:
         name: python-package-distributions
         path: ai_tools/elasticgraph-mcp-server/dist/
@@ -83,12 +83,12 @@ jobs:
 
     steps:
     - name: Download dist artifacts
-      uses: actions/download-artifact@v8
+      uses: actions/download-artifact@v8.0.2
       with:
         name: python-package-distributions
         path: dist
 
     - name: Publish to PyPI
-      uses: pypa/gh-action-pypi-publish@release/v1
+      uses: pypa/gh-action-pypi-publish@v1.14.3
       with:
         password: ${{ secrets.PYPI_API_TOKEN }}

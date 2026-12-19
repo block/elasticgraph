@@ -22,6 +22,7 @@ module ElasticGraph
         schema_element_name_form:,
         schema_element_name_overrides: {},
         index_document_sizes: true,
+        path_to_schema: nil,
         extension_modules: [],
         derived_type_name_formats: {},
         type_name_overrides: {},
@@ -37,6 +38,7 @@ module ElasticGraph
         define_schema_with_schema_elements(
           schema_elements,
           index_document_sizes: index_document_sizes,
+          path_to_schema: path_to_schema,
           extension_modules: extension_modules,
           derived_type_name_formats: derived_type_name_formats,
           type_name_overrides: type_name_overrides,
@@ -49,6 +51,7 @@ module ElasticGraph
       def define_schema_with_schema_elements(
         schema_elements,
         index_document_sizes: true,
+        path_to_schema: nil,
         extension_modules: [],
         derived_type_name_formats: {},
         type_name_overrides: {},
@@ -58,6 +61,7 @@ module ElasticGraph
         api = API.new(
           schema_elements,
           index_document_sizes,
+          path_to_schema: path_to_schema,
           extension_modules: extension_modules,
           derived_type_name_formats: derived_type_name_formats,
           type_name_overrides: type_name_overrides,
@@ -83,10 +87,10 @@ module ElasticGraph
         type_defs = sdl.scan(type_extraction_regex).map { |match| [match].flatten.first }
 
         if type_defs.size >= 2
-          # :nocov: -- only executed when a mistake has been made; causes a failing test.
+          # simplecov:disable -- only executed when a mistake has been made; causes a failing test.
           raise Errors::SchemaError,
             "Expected to find 0 or 1 type definition for #{type}, but found #{type_defs.size}. Type defs:\n\n#{type_defs.join("\n\n")}"
-          # :nocov:
+          # simplecov:enable
         end
 
         result = type_defs.first&.strip

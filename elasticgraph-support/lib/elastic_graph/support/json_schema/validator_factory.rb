@@ -7,6 +7,7 @@
 # frozen_string_literal: true
 
 require "elastic_graph/support/json_schema/validator"
+require "elastic_graph/support/thread_safe_cache"
 require "json_schemer"
 
 module ElasticGraph
@@ -43,12 +44,7 @@ module ElasticGraph
           )
 
           @sanitize_pii = sanitize_pii
-          @validators_by_type_name = ::Hash.new do |hash, key|
-            hash[key] = Validator.new(
-              schema: root_schema.ref("#/$defs/#{key}"),
-              sanitize_pii: sanitize_pii
-            )
-          end
+          @validators_by_type_name = ThreadSafeCache.new # : ThreadSafeCache[::String, Validator]
         end
 
         # Gets the {Validator} for a particular ElasticGraph type.
@@ -56,7 +52,12 @@ module ElasticGraph
         # @param type_name [String] name of an ElasticGraph type
         # @return [Validator]
         def validator_for(type_name)
-          @validators_by_type_name[type_name] # : Validator
+          @validators_by_type_name.fetch_or_store(type_name) do
+            Validator.new(
+              schema: root_schema.ref("#/$defs/#{type_name}"),
+              sanitize_pii: @sanitize_pii
+            )
+          end
         end
 
         # Returns a new factory configured to disallow unknown properties. By default, JSON schema

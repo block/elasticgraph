@@ -1,34 +1,33 @@
 module ElasticGraph
   class Indexer
-    type event = ::Hash[::String, untyped]
-    type validator = Support::JSONSchema::Validator
-    type validatorFactory = Support::JSONSchema::ValidatorFactory
-
     module Operation
       class FactorySupertype
         attr_reader schema_artifacts: schemaArtifacts
         attr_reader index_definitions_by_graphql_type: ::Hash[::String, ::Array[DatastoreCore::_IndexDefinition]]
-        attr_reader record_preparer_factory: RecordPreparer::Factory
+        attr_reader ingestion_adapters_by_format: ::Hash[::String, IngestionAdapter::_Adapter]
         attr_reader logger: ::Logger
         attr_reader skip_derived_indexing_type_updates: ::Hash[::String, ::Set[::String]]
-        attr_reader configure_record_validator: (^(validatorFactory) -> validatorFactory)?
+        attr_reader skip_record_validation_percents_by_type: ::Hash[::String, ::Float]
+        attr_reader conflict_retries_for: ^(::String) -> ::Integer
 
         def initialize: (
           schema_artifacts: schemaArtifacts,
           index_definitions_by_graphql_type: ::Hash[::String, ::Array[DatastoreCore::_IndexDefinition]],
-          record_preparer_factory: RecordPreparer::Factory,
+          ingestion_adapters_by_format: ::Hash[::String, IngestionAdapter::_Adapter],
           logger: ::Logger,
           skip_derived_indexing_type_updates: ::Hash[::String, ::Set[::String]],
-          configure_record_validator: (^(validatorFactory) -> validatorFactory)?
+          skip_record_validation_percents_by_type: ::Hash[::String, ::Float],
+          conflict_retries_for: ^(::String) -> ::Integer
         ) -> void
 
         def with: (
           ?schema_artifacts: schemaArtifacts,
           ?index_definitions_by_graphql_type: ::Hash[::String, ::Array[DatastoreCore::_IndexDefinition]],
-          ?record_preparer_factory: RecordPreparer::Factory,
+          ?ingestion_adapters_by_format: ::Hash[::String, IngestionAdapter::_Adapter],
           ?logger: ::Logger,
           ?skip_derived_indexing_type_updates: ::Hash[::String, ::Set[::String]],
-          ?configure_record_validator: (^(validatorFactory) -> validatorFactory)?
+          ?skip_record_validation_percents_by_type: ::Hash[::String, ::Float],
+          ?conflict_retries_for: ^(::String) -> ::Integer
         ) -> instance
       end
 
@@ -37,31 +36,30 @@ module ElasticGraph
 
         private
 
-        def validator: (::String, ::Integer) -> Support::JSONSchema::Validator
-
-        @validator_factories_by_version: ::Hash[::Integer, Support::JSONSchema::ValidatorFactory]?
-        def validator_factories_by_version: () -> ::Hash[::Integer, Support::JSONSchema::ValidatorFactory]
-
-        def select_json_schema_version: (event) { (BuildResult) -> bot } -> (::Integer | bot)
-        def prepare_event: (event) -> event
-        def validate_record_returning_failure: (event, ::Integer) -> BuildResult?
+        def build_for_adapter: (event, IngestionAdapter::_Adapter) -> BuildResult
+        def build_success_result: (event, _RecordPreparer[untyped], type_with_skipped_validation: ::String?) -> BuildResult
+        def build_success_result_isolating_malformed_records: (event, event, _RecordPreparer[untyped], IngestionAdapter::_Adapter) -> BuildResult
+        CRC32_SPACE_PER_PERCENT: ::Float
+        def skip_validation?: (event) -> bool
         def build_failed_result: (event, ::String, ::String) -> BuildResult
-        def build_all_operations_for: (event, _RecordPreparer) -> ::Array[_Operation]
+        def build_all_operations_for: (event, _RecordPreparer[untyped]) -> ::Array[operation]
         def index_definitions_for: (::String) -> ::Array[DatastoreCore::_IndexDefinition]
-        def raise: (*untyped) -> void
+        def raise: (*untyped) -> bot
 
         class BuildResult
-          attr_reader operations: ::Array[_Operation]
+          attr_reader operations: ::Array[operation]
           attr_reader failed_event_error: FailedEventError?
+          attr_reader type_with_skipped_validation: ::String?
 
-          def initialize: (::Array[_Operation], FailedEventError?) -> void
+          def initialize: (::Array[operation], FailedEventError?, ::String?) -> void
 
           def with: (
-            ?operations: ::Array[_Operation],
-            ?failed_event_error: FailedEventError?
+            ?operations: ::Array[operation],
+            ?failed_event_error: FailedEventError?,
+            ?type_with_skipped_validation: ::String?
           ) -> BuildResult
 
-          def self.success: (::Array[_Operation]) -> BuildResult
+          def self.success: (::Array[operation], ?type_with_skipped_validation: ::String?) -> BuildResult
           def self.failure: (FailedEventError) -> BuildResult
         end
       end

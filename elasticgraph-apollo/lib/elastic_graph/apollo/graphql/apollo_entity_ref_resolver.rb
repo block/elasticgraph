@@ -25,9 +25,26 @@ module ElasticGraph
           end
 
           def resolve(field:, object:, args:, context:)
-            if (id = object.fetch(@source_id_field))
+            # `[]` rather than `fetch`, here and in `ForIdList`: a document indexed before the backing id field
+            # was added to the schema has no key for it, and must resolve the same as an explicit `null`.
+            if (id = object[@source_id_field])
               {@exposed_id_field => id}
             end
+          end
+        end
+
+        # GraphQL resolver for the `GroupedBy` counterpart of an `apollo_entity_ref_field`. Needs the lookahead
+        # because the grouping key of the bucket includes the client's alias for the field.
+        #
+        # @private
+        class ForGroupedBy
+          def initialize(elasticgraph_graphql:, config:)
+            @exposed_id_field = config.fetch(:exposed_id_field)
+          end
+
+          def resolve(field:, object:, args:, context:, lookahead:)
+            id = object.key_value_for(field: field, lookahead: lookahead)
+            {@exposed_id_field => id} unless id.nil?
           end
         end
 
@@ -41,9 +58,7 @@ module ElasticGraph
           end
 
           def resolve(field:, object:, args:, context:)
-            object
-              .fetch(@source_ids_field)
-              .map { |id| {@exposed_id_field => id} }
+            (object[@source_ids_field] || []).map { |id| {@exposed_id_field => id} }
           end
         end
 
