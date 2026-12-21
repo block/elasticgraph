@@ -102,12 +102,12 @@ module ElasticGraph
           adapter = indexer.ingestion_adapters_by_format.fetch("json")
           operation_groups = nil
 
-          allow(adapter).to receive(:validate_event).and_wrap_original do |method, event, **options|
+          allow(adapter).to receive(:normalize_event).and_wrap_original do |method, event, **options|
             result = method.call(event, **options)
             # Merge in an update to `event` to represent the adapter normalizing the event in some fashion.
 
             event = result.event.with(record: result.event.record.merge("normalized" => true))
-            IngestionAdapter::ValidationResult.valid(event, result.record_preparer)
+            IngestionAdapter::NormalizationResult.valid(event, result.record_preparer)
           end
 
           allow(datastore_router).to receive(:bulk) do |operations, **|
