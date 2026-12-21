@@ -34,7 +34,8 @@ module ElasticGraph
 
           # Configures the protobuf type for this scalar type. Each call replaces the full protobuf
           # configuration, so an override that omits `import:` or `field_comment:` clears the value
-          # configured by a prior call.
+          # configured by a prior call. On a built-in scalar, it also replaces the protobuf validator
+          # with the built-in validator for `type`, if any.
           #
           # @param type [String] protobuf type name
           # @param import [String, nil] proto file to import for an externally defined type
@@ -50,6 +51,31 @@ module ElasticGraph
             @protobuf_type = type
             @protobuf_import = import
             @protobuf_field_comment = field_comment
+            apply_built_in_protobuf_validator(type)
+          end
+
+          # Specifies the validator that checks this scalar's protobuf values during ingestion. Use it for a scalar
+          # whose valid values are narrower than its protobuf type allows.
+          #
+          # @note For examples of validators, see `ElasticGraph::ProtoIngestion::ScalarValidators`.
+          # @note If the `defined_at` require path requires any directories be put on the Ruby `$LOAD_PATH`, you are
+          #   responsible for doing that before booting {ElasticGraph::Indexer}.
+          #
+          # @param validator_name [String] fully qualified Ruby class name of the validator, which defines `self.valid?(value)`
+          # @param defined_at [String] the `require` path of the validator
+          # @return [void]
+          #
+          # @example Register a protobuf validator
+          #   ElasticGraph.define_schema do |schema|
+          #     schema.scalar_type "PhoneNumber" do |t|
+          #       t.mapping type: "keyword"
+          #       t.protobuf type: "string"
+          #       t.validate_protobuf_with "ProtobufValidators::PhoneNumber", defined_at: "./protobuf_validators/phone_number"
+          #     end
+          #   end
+          def validate_protobuf_with(validator_name, defined_at:)
+            @protobuf_validator_ref = {"name" => validator_name, "require_path" => defined_at}
+              .tap { |ref| RuntimeMetadata::Type.load_validator_from(ref) } # verify the validator is valid.
           end
 
           # Applies any built-in protobuf type, yields for further configuration, and validates the result.
@@ -109,8 +135,22 @@ module ElasticGraph
             RuntimeMetadata::Type.new(
               fields_by_name: {},
               non_standard_enum_values_by_name: {},
-              scalar: (scalar_name == default_scalar && name == scalar_name) ? nil : scalar_name
+              scalar: (scalar_name == default_scalar && name == scalar_name) ? nil : scalar_name,
+              validator_ref: @protobuf_validator_ref
             )
+          end
+
+          private
+
+          def apply_built_in_protobuf_validator(protobuf_type)
+            validators_by_proto_type = BUILT_IN_SCALAR_VALIDATORS_BY_NAME_AND_PROTO_TYPE[type_ref.with_reverted_override.name]
+            return unless validators_by_proto_type
+
+            @protobuf_validator_ref = nil
+            if (validator_name = validators_by_proto_type[protobuf_type])
+              validate_protobuf_with "ElasticGraph::ProtoIngestion::ScalarValidators::#{validator_name}",
+                defined_at: "elastic_graph/proto_ingestion/scalar_validators"
+            end
           end
         end
       end

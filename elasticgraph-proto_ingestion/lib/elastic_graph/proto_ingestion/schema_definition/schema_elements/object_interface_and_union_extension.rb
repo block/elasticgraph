@@ -59,7 +59,7 @@ module ElasticGraph
           #
           # @return [RuntimeMetadata::Type]
           def proto_ingestion_metadata
-            return RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: {}, scalar: nil) if abstract?
+            return RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: {}, scalar: nil, validator_ref: nil) if abstract?
 
             fields_by_name = proto_fields.filter_map do |schema_field, field|
               base_type = _ = ObjectInterfaceAndUnionExtension.list_depth_and_base_type(field.type).last.resolved
@@ -70,7 +70,7 @@ module ElasticGraph
               [schema_field.name, RuntimeMetadata::Field.new(name_in_index: name_in_index, type: scalar ? base_type.name : nil)]
             end.to_h
 
-            RuntimeMetadata::Type.new(fields_by_name: fields_by_name, non_standard_enum_values_by_name: {}, scalar: nil)
+            RuntimeMetadata::Type.new(fields_by_name: fields_by_name, non_standard_enum_values_by_name: {}, scalar: nil, validator_ref: nil)
           end
 
           # Returns this type's name in protobuf schemas.

@@ -5,12 +5,31 @@ module ElasticGraph
         attr_reader fields_by_name: ::Hash[::String, Field]
         attr_reader non_standard_enum_values_by_name: ::Hash[::String, ::String]
         attr_reader scalar: ::String?
+        attr_reader validator_ref: ::Hash[::String, ::String]?
 
-        def initialize: (fields_by_name: ::Hash[::String, Field], non_standard_enum_values_by_name: ::Hash[::String, ::String], scalar: ::String?) -> void
-        def self.new: (fields_by_name: ::Hash[::String, Field], non_standard_enum_values_by_name: ::Hash[::String, ::String], scalar: ::String?) -> Type
+        self.@validator_extension_loader: SchemaArtifacts::RuntimeMetadata::ExtensionLoader?
+        def self.load_validator_from: (::Hash[::String, ::String]) -> SchemaArtifacts::RuntimeMetadata::Extension
+
+        def initialize: (
+          fields_by_name: ::Hash[::String, Field],
+          non_standard_enum_values_by_name: ::Hash[::String, ::String],
+          scalar: ::String?,
+          validator_ref: ::Hash[::String, ::String]?
+        ) -> void
+        def self.new: (
+          fields_by_name: ::Hash[::String, Field],
+          non_standard_enum_values_by_name: ::Hash[::String, ::String],
+          scalar: ::String?,
+          validator_ref: ::Hash[::String, ::String]?
+        ) -> Type
         def self.from_hash: (::Hash[::String, untyped]) -> Type
+        def load_validator: () -> SchemaArtifacts::RuntimeMetadata::Extension?
         def to_dumpable_hash: () -> ::Hash[::String, untyped]
         def empty?: () -> bool
+      end
+
+      class ScalarValidatorInterface
+        def self.valid?: (untyped) -> boolish
       end
     end
   end

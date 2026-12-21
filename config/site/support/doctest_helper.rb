@@ -131,6 +131,18 @@ module ElasticGraph
       EOS
     end
 
+    doctest.before "ElasticGraph::ProtoIngestion::SchemaDefinition::SchemaElements::ScalarTypeExtension#validate_protobuf_with" do
+      ::FileUtils.mkdir_p "protobuf_validators"
+      ::File.write("protobuf_validators/phone_number.rb", <<~EOS)
+        module ProtobufValidators
+          class PhoneNumber
+            def self.valid?(value)
+            end
+          end
+        end
+      EOS
+    end
+
     [
       "ElasticGraph::SchemaDefinition::API#register_graphql_resolver@Register a custom resolver for use by a custom `Query` field",
       "ElasticGraph::SchemaDefinition::SchemaElements::Field#resolve_with@Use a custom resolver for a custom `Query` field"

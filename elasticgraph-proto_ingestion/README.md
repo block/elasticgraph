@@ -91,11 +91,12 @@ The schema extension registers a `proto` ingestion adapter with the indexer. It 
 and a protobuf message as `record`, decoded with the message types of the same `schema.proto` artifact.
 Decoding the transport payload into those events is up to the caller.
 
-The adapter prepares records for indexing:
+The adapter validates records against ElasticGraph scalar constraints and prepares them for indexing:
 
 - Optional fields keep explicit zero, `false`, and empty-string values. An absent repeated field is an empty list.
 - GraphQL non-null fields are not enforced. Every generated field is optional, and an event does not say which
   schema version its publisher used, so an event from an older publisher can omit a field that is non-null today.
+- Record validation sampling (`skip_record_validation_percents_by_type`) does not apply: every event gets every check.
 - When an event updates a document, the document's routing value must be non-blank, and its rollover timestamp
   must be present (and, for a `Date`, valid).
 
@@ -221,6 +222,36 @@ span multiple lines. The option is named `field_comment:` rather than `comment:`
 type has no proto representation of its own to comment on; the comment applies to each field of
 that type.
 
+Use `validate_protobuf_with` to reject values that the proto type allows but the scalar does not.
+The validator class defines `self.valid?(value)`, which receives the decoded protobuf value:
+
+```ruby
+# in protobuf_validators/phone_number.rb
+
+module ProtobufValidators
+  class PhoneNumber
+    def self.valid?(value)
+      /\A\+[1-9]\d{1,14}\z/.match?(value)
+    end
+  end
+end
+```
+
+Register the validator on the scalar type:
+
+```ruby
+# in config/schema/phone_number.rb
+
+ElasticGraph.define_schema do |schema|
+  schema.scalar_type "PhoneNumber" do |t|
+    t.mapping type: "keyword"
+    t.json_schema type: "string"
+    t.protobuf type: "string"
+    t.validate_protobuf_with "ProtobufValidators::PhoneNumber", defined_at: "./protobuf_validators/phone_number"
+  end
+end
+```
+
 ### Overriding a Built-in Scalar
 
 Use `on_built_in_types` to change the protobuf type of a built-in scalar. For example, map
@@ -239,7 +270,9 @@ end
 Each call to `protobuf` replaces the full protobuf configuration. The override above omits
 `import:`, so the scalar no longer requires `google/protobuf/timestamp.proto`. The generated event
 envelope still requires that import for its latency timestamps. An override that omits
-`field_comment:` likewise drops the built-in comment.
+`field_comment:` likewise drops the built-in comment. ElasticGraph validates a `DateTime` overridden to
+`string` as an ISO 8601 timestamp. For a built-in scalar overridden to any other protobuf type,
+register a validator with `validate_protobuf_with`.
 
 ## Type Mappings
 
