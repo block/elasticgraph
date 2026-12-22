@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx~=0.29.0",
-    "mcp[cli]~=2.3.0",
+    "mcp[cli]~=1.28",
     "packaging~=26.4",
 ]
 
