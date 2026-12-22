@@ -46,9 +46,11 @@ module ElasticGraph
             "package_name" => "elasticgraph",
             "types_by_name" => {
               "Box" => {"fields_by_name" => {"size" => {"name_in_index" => "private_size"}}},
-              "Date" => {"scalar" => "Date"},
+              "Date" => {"scalar" => "Date", "validator" => validator_ref("Date")},
+              "DateTime" => {"validator" => validator_ref("Timestamp")},
+              "Float" => {"validator" => validator_ref("Float")},
               "ID" => {"scalar" => "ID"},
-              "JsonSafeLong" => {"scalar" => "JsonSafeLong"},
+              "JsonSafeLong" => {"scalar" => "JsonSafeLong", "validator" => validator_ref("JsonSafeLong")},
               "Money" => {"scalar" => "Money"},
               "Product" => {"fields_by_name" => {
                 "id" => {"type" => "ID"},
@@ -60,27 +62,29 @@ module ElasticGraph
                 "payload" => {"type" => "Untyped"}
               }},
               "Status" => {"non_standard_enum_values_by_name" => {"STATUS_ON_HOLD" => "onHold"}},
-              "Untyped" => {"scalar" => "Untyped"}
+              "Untyped" => {"scalar" => "Untyped", "validator" => validator_ref("Untyped")}
             }
           )
         end
 
         it "names a scalar whose ingestion rules differ from its wire type's default scalar" do
           config = ingestion_config do |s|
-            s.on_built_in_types { |type| type.protobuf type: "string" if type.name == "DateTime" }
+            s.on_built_in_types { |type| type.protobuf type: "string" if %w[DateTime Float].include?(type.name) }
             s.object_type "Event" do |t|
               t.field "id", "ID"
               t.field "at", "DateTime"
               t.field "time", "LocalTime"
+              t.field "score", "Float"
               t.index "events"
             end
           end
 
           expect(config.fetch("types_by_name")).to eq(
-            "DateTime" => {"scalar" => "DateTime"},
-            "Event" => {"fields_by_name" => {"id" => {"type" => "ID"}, "at" => {"type" => "DateTime"}, "time" => {"type" => "LocalTime"}}},
+            "DateTime" => {"scalar" => "DateTime", "validator" => validator_ref("DateTimeString")},
+            "Event" => {"fields_by_name" => {"id" => {"type" => "ID"}, "at" => {"type" => "DateTime"}, "time" => {"type" => "LocalTime"}, "score" => {"type" => "Float"}}},
+            "Float" => {"scalar" => "Float"},
             "ID" => {"scalar" => "ID"},
-            "LocalTime" => {"scalar" => "LocalTime"}
+            "LocalTime" => {"scalar" => "LocalTime", "validator" => validator_ref("LocalTime")}
           )
         end
 
@@ -96,7 +100,7 @@ module ElasticGraph
           expect(config.fetch("types_by_name")).to eq(
             "Event" => {"fields_by_name" => {"id" => {"type" => "ID"}, "visits" => {"type" => "LongString"}}},
             "ID" => {"scalar" => "ID"},
-            "LongString" => {"scalar" => "JsonSafeLong"}
+            "LongString" => {"scalar" => "JsonSafeLong", "validator" => validator_ref("JsonSafeLong")}
           )
         end
 
@@ -113,8 +117,8 @@ module ElasticGraph
           expect(config.fetch("types_by_name")).to eq(
             "Event" => {"fields_by_name" => {"id" => {"type" => "ID"}, "visits" => {"type" => "SafeLong"}, "at" => {"type" => "Moment"}}},
             "ID" => {"scalar" => "ID"},
-            "Moment" => {"scalar" => "DateTime"},
-            "SafeLong" => {"scalar" => "JsonSafeLong"}
+            "Moment" => {"scalar" => "DateTime", "validator" => validator_ref("Timestamp")},
+            "SafeLong" => {"scalar" => "JsonSafeLong", "validator" => validator_ref("JsonSafeLong")}
           )
         end
 
@@ -132,7 +136,7 @@ module ElasticGraph
             "types_by_name" => {
               "Event" => {"fields_by_name" => {"id" => {"type" => "ID"}, "zone" => {"type" => "TimeZone"}}},
               "ID" => {"scalar" => "ID"},
-              "TimeZone" => {"scalar" => "TimeZone"}
+              "TimeZone" => {"scalar" => "TimeZone", "validator" => validator_ref("TimeZone")}
             }
           )
         end
@@ -148,7 +152,8 @@ module ElasticGraph
 
           expect(config.fetch("types_by_name")).to eq(
             "Cursor" => {"scalar" => "Cursor"},
-            "Date" => {"scalar" => "Date"},
+            "Date" => {"scalar" => "Date", "validator" => validator_ref("Date")},
+            "DateTime" => {"validator" => validator_ref("Timestamp")},
             "Event" => {"fields_by_name" => {
               "cursor" => {"type" => "Cursor"},
               "date" => {"type" => "Date"},
@@ -158,11 +163,12 @@ module ElasticGraph
               "timezone" => {"type" => "TimeZone"},
               "untyped" => {"type" => "Untyped"}
             }},
+            "Float" => {"validator" => validator_ref("Float")},
             "ID" => {"scalar" => "ID"},
-            "JsonSafeLong" => {"scalar" => "JsonSafeLong"},
-            "LocalTime" => {"scalar" => "LocalTime"},
-            "TimeZone" => {"scalar" => "TimeZone"},
-            "Untyped" => {"scalar" => "Untyped"}
+            "JsonSafeLong" => {"scalar" => "JsonSafeLong", "validator" => validator_ref("JsonSafeLong")},
+            "LocalTime" => {"scalar" => "LocalTime", "validator" => validator_ref("LocalTime")},
+            "TimeZone" => {"scalar" => "TimeZone", "validator" => validator_ref("TimeZone")},
+            "Untyped" => {"scalar" => "Untyped", "validator" => validator_ref("Untyped")}
           )
         end
 
@@ -201,8 +207,48 @@ module ElasticGraph
 
           expect(config).to eq("package_name" => "elasticgraph")
           expect(RuntimeMetadata::Schema.from_hash(config).types_by_name).to eq({})
-          expect(RuntimeMetadata::Type.from_hash({})).to eq(RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: {}, scalar: nil))
+          expect(RuntimeMetadata::Type.from_hash({})).to eq(RuntimeMetadata::Type.new(fields_by_name: {}, non_standard_enum_values_by_name: {}, scalar: nil, validator_ref: nil))
           expect(RuntimeMetadata::Field.from_hash({})).to eq(RuntimeMetadata::Field.new(name_in_index: nil, type: nil))
+        end
+
+        it "records the protobuf validator that a custom scalar registers" do
+          config = ingestion_config do |s|
+            s.scalar_type "PhoneNumber" do |t|
+              t.mapping type: "keyword"
+              t.protobuf type: "string"
+              t.validate_protobuf_with "ExampleProtobufValidators::PhoneNumber", defined_at: "support/example_protobuf_validators"
+            end
+            s.object_type "Item" do |t|
+              t.field "id", "String"
+              t.field "phone", "PhoneNumber"
+              t.index "items"
+            end
+          end
+
+          expect(config.fetch("types_by_name").fetch("PhoneNumber")).to eq(
+            "scalar" => "PhoneNumber",
+            "validator" => {
+              "name" => "ExampleProtobufValidators::PhoneNumber",
+              "require_path" => "support/example_protobuf_validators"
+            }
+          )
+        end
+
+        it "verifies the validator when `validate_protobuf_with` is called" do
+          define_proto_schema_results do |s|
+            s.scalar_type "PhoneNumber" do |t|
+              t.mapping type: "keyword"
+              t.protobuf type: "string"
+
+              expect {
+                t.validate_protobuf_with "NotAValidConstant", defined_at: "support/example_protobuf_validators"
+              }.to raise_error NameError, a_string_including("NotAValidConstant")
+            end
+          end
+        end
+
+        def validator_ref(name)
+          {"name" => "ElasticGraph::ProtoIngestion::ScalarValidators::#{name}", "require_path" => "elastic_graph/proto_ingestion/scalar_validators"}
         end
 
         def ingestion_config(**options, &block)

@@ -38,7 +38,7 @@ module ElasticGraph
 
         def build_for_adapter: (event, IngestionAdapter::_Adapter) -> BuildResult
         def build_success_result: (event, _RecordPreparer[untyped], type_with_skipped_validation: ::String?) -> BuildResult
-        def build_success_result_isolating_malformed_records: (event, _RecordPreparer[untyped], IngestionAdapter::_Adapter) -> BuildResult
+        def build_success_result_isolating_malformed_records: (event, event, _RecordPreparer[untyped], IngestionAdapter::_Adapter) -> BuildResult
         CRC32_SPACE_PER_PERCENT: ::Float
         def skip_validation?: (event) -> bool
         def build_failed_result: (event, ::String, ::String) -> BuildResult

@@ -158,6 +158,25 @@ the new time zone (given that old OpenSearch and Elasticsearch docker images bun
 PR](https://github.com/block/elasticgraph/pull/710) for an example. Once it's handled by all supported datastore versions, we can stop
 ignoring it.
 
+## GitHub Actions Lockfile
+
+Our workflows are pinned through a [workflow lockfile](https://docs.github.com/en/actions/concepts/security/workflow-dependency-lockfiles):
+[.github/workflows/actions.lock](https://github.com/block/elasticgraph/blob/main/.github/workflows/actions.lock) records the exact
+commit of every action that our workflows use, and GitHub checks it when each job starts. The `Verify actions.lock` step in
+`lint-workflows` fails the build when the lockfile is missing an entry or is out of date.
+
+Whenever you add a workflow, or add or change a `uses:` reference in one, regenerate the lockfile with the
+[gh-actions-lock](https://github.com/github/gh-actions-lock) CLI extension and commit the result along with your change:
+
+```bash
+gh extension install github/gh-actions-lock # first time only
+gh actions-lock
+gh actions-lock --verify
+```
+
+Don't edit `actions.lock` by hand. Dependabot updates the lockfile in its own GitHub Actions PRs (see below), so those need no
+extra steps.
+
 ## Dependabot
 
 We use [Dependabot](https://docs.github.com/en/code-security/getting-started/dependabot-quickstart-guide) to automatically keep dependencies
@@ -175,6 +194,9 @@ We have some custom tooling that hooks into Dependabot PRs and updates some othe
 * [workflows/update-gem-version-artifacts.yaml](https://github.com/block/elasticgraph/blob/main/.github/workflows/update-gem-version-artifacts.yaml)
   runs on Dependabot PRs. It runs `script/update_gem_constraints`, updates [rbs_collection.lock.yaml](https://github.com/block/elasticgraph/blob/main/rbs_collection.lock.yaml),
   and pushes a commit to the PR.
+* For GitHub Actions upgrades, Dependabot regenerates the matching entries in
+  [.github/workflows/actions.lock](https://github.com/block/elasticgraph/blob/main/.github/workflows/actions.lock) in the same PR, so no
+  extra tooling is needed. It only updates workflows that already have lockfile entries; new workflows need `gh actions-lock` (see above).
 
 Dependabot PRs can be reviewed and merged without the approval of another maintainer. Before merging, please:
 

@@ -1,0 +1,40 @@
+module ElasticGraph
+  module ProtoIngestion
+    class IngestionAdapter
+      include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
+      NormalizationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::NormalizationResult)
+      NON_WHITE_SPACE_REGEX: ::Regexp
+
+      @metadata: RuntimeMetadata::Schema
+      @descriptors: Descriptors
+      @record_preparer: RecordPreparer
+      @validator: RecordValidator
+      @update_targets_by_type: ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
+
+      def initialize: (schema_artifacts: schemaArtifacts) -> void
+
+      private
+
+      class ResolvedPath < ::Data
+        attr_reader public_path: ::Array[::String]
+        # Scalars as well as messages.
+        attr_reader values: ::Array[untyped]
+
+        def self.new: (
+          public_path: ::Array[::String],
+          values: ::Array[untyped]
+        ) -> ResolvedPath
+      end
+
+      def update_target_error_for: (SchemaArtifacts::RuntimeMetadata::UpdateTarget, ::Google::Protobuf::MessageExts) -> ::String?
+      def routing_error_for: (::Google::Protobuf::MessageExts, ::String?) -> ::String?
+      def rollover_error_for: (::Google::Protobuf::MessageExts, ::String?) -> ::String?
+      def resolve_path: (::Google::Protobuf::MessageExts, ::String) -> ResolvedPath
+      def field_for: (::Google::Protobuf::Descriptor, ::String) -> ::Google::Protobuf::FieldDescriptor?
+      def values_at: (::Google::Protobuf::MessageExts, ::String) -> ::Array[untyped]
+      def concrete: (::Google::Protobuf::MessageExts) -> ::Google::Protobuf::MessageExts?
+      def invalid: (::ElasticGraph::Indexer::Event[untyped], ::String) -> ::ElasticGraph::Indexer::IngestionAdapter::NormalizationResult
+      def raise: (*untyped) -> bot
+    end
+  end
+end

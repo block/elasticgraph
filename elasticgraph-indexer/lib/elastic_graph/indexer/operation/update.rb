@@ -34,11 +34,15 @@ module ElasticGraph
             destination_index_mapping.fetch("properties")
           )
 
-          Support::HashUtil
-            .fetch_leaf_values_at_path(prepared_record, update_target.id_source.split(".")) { [] }
-            .reject { |id| id.to_s.strip.empty? }
-            .uniq
+          doc_ids_from(Support::HashUtil.fetch_leaf_values_at_path(prepared_record, update_target.id_source.split(".")) { [] })
             .map { |doc_id| new(event, prepared_record, destination_index_def, update_target, doc_id, destination_index_mapping, conflict_retries) }
+        end
+
+        # Returns the IDs of the documents to update, given the values at an update target's `id_source`.
+        # A blank value identifies no document. Ingestion adapters use this to skip checks for targets that
+        # build no operations.
+        def self.doc_ids_from(id_source_values)
+          id_source_values.reject { |id| id.to_s.strip.empty? }.uniq
         end
 
         def to_datastore_bulk

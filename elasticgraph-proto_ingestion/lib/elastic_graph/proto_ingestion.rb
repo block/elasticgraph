@@ -7,7 +7,7 @@
 # frozen_string_literal: true
 
 module ElasticGraph
-  # Namespace for Protocol Buffers schema artifact generation extensions.
+  # Namespace for Protocol Buffers schema generation and ingestion.
   module ProtoIngestion
     # The name of the generated Protocol Buffers schema file.
     PROTO_SCHEMA_FILE = "schema.proto"
@@ -31,6 +31,19 @@ module ElasticGraph
       "TimeZone" => {type: "string", field_comment: %(Must be an IANA time zone identifier, e.g. "America/Los_Angeles".)},
       "Untyped" => {type: "string"}
     }.freeze # : ::Hash[::String, {type: ::String, ?import: ::String, ?field_comment: ::String}]
+
+    # The `ScalarValidators` class that each built-in scalar uses by default, by scalar name and protobuf type.
+    # A validator checks values of one protobuf type, so a scalar overridden to another protobuf type gets
+    # that type's validator, or none.
+    BUILT_IN_SCALAR_VALIDATORS_BY_NAME_AND_PROTO_TYPE = {
+      "Date" => {"string" => "Date"},
+      "DateTime" => {"google.protobuf.Timestamp" => "Timestamp", "string" => "DateTimeString"},
+      "Float" => {"double" => "Float"},
+      "JsonSafeLong" => {"int64" => "JsonSafeLong"},
+      "LocalTime" => {"string" => "LocalTime"},
+      "TimeZone" => {"string" => "TimeZone"},
+      "Untyped" => {"string" => "Untyped"}
+    }.freeze # : ::Hash[::String, ::Hash[::String, ::String]]
 
     # The default ElasticGraph scalar for each protobuf type. Several built-in scalars share
     # a protobuf type, so select its default scalar before inverting the mapping.

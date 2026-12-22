@@ -7,7 +7,9 @@
 # frozen_string_literal: true
 
 require "elastic_graph/indexer/event"
+require "elastic_graph/proto_ingestion/descriptors"
 require "elastic_graph/proto_ingestion/record_preparer"
+require "elastic_graph/proto_ingestion/runtime_metadata/schema"
 require "elastic_graph/spec_support/proto_publisher"
 
 module ElasticGraph
@@ -22,7 +24,7 @@ module ElasticGraph
         @publisher = SpecSupport::ProtoPublisher.new(@schema_artifacts)
       end
 
-      let(:preparer) { described_class.new(@schema_artifacts) }
+      let(:preparer) { build_preparer(@schema_artifacts) }
 
       it "omits singular fields that the record leaves unset" do
         expect(prepare(native_record)).to eq(empty_lists)
@@ -84,7 +86,7 @@ module ElasticGraph
         )
         mapping = {"shapeGrid" => {"properties" => {"__typename" => {"type" => "keyword"}}}}
 
-        expect(prepare(native, type: "Event", mapping: mapping, via: described_class.new(artifacts))).to eq(
+        expect(prepare(native, type: "Event", mapping: mapping, via: build_preparer(artifacts))).to eq(
           "createdAt" => "2024-02-29T12:34:56.123Z",
           "times" => ["2024-02-29T12:34:56.000Z"],
           "readingGrid" => [[{"value" => 3}], []],
@@ -180,7 +182,7 @@ module ElasticGraph
         end
         native = native_record({"at" => "2024-02-29T12:34:56.123456789Z"}, type: "Event", via: SpecSupport::ProtoPublisher.new(artifacts))
 
-        expect(prepare(native, type: "Event", via: described_class.new(artifacts))).to eq("at" => "2024-02-29T12:34:56.123456789Z")
+        expect(prepare(native, type: "Event", via: build_preparer(artifacts))).to eq("at" => "2024-02-29T12:34:56.123456789Z")
       end
 
       it "prepares other external message scalars using their scalar's indexing preparation" do
@@ -206,7 +208,7 @@ module ElasticGraph
         publisher = SpecSupport::ProtoPublisher.new(artifacts, proto_paths: [::File.expand_path("../../../fixtures/proto", __dir__)])
         native = native_record({"location" => {"lat" => 0.0, "lon" => 5.5}}, type: "Place", via: publisher)
 
-        expect(prepare(native, type: "Place", via: described_class.new(artifacts))).to eq("location" => {"lat" => 0.0, "lon" => 5.5})
+        expect(prepare(native, type: "Place", via: build_preparer(artifacts))).to eq("location" => {"lat" => 0.0, "lon" => 5.5})
       end
 
       it "prepares `DateTime` values overridden to `string` using `DateTime` indexing preparation" do
@@ -224,7 +226,7 @@ module ElasticGraph
         end
         native = native_record({"at" => "2024-02-29T06:34:56.123456789-06:00"}, type: "Event", via: SpecSupport::ProtoPublisher.new(artifacts))
 
-        expect(prepare(native, type: "Event", via: described_class.new(artifacts))).to eq("at" => "2024-02-29T12:34:56.123Z")
+        expect(prepare(native, type: "Event", via: build_preparer(artifacts))).to eq("at" => "2024-02-29T12:34:56.123Z")
       end
 
       it "prepares `Untyped` values as canonical JSON" do
@@ -252,13 +254,22 @@ module ElasticGraph
           via: SpecSupport::ProtoPublisher.new(artifacts)
         )
 
-        expect(prepare(native, via: described_class.new(artifacts))).to eq(
+        expect(prepare(native, via: build_preparer(artifacts))).to eq(
           empty_lists.merge("payload" => '{"answer":42}', "large" => 99, "at" => "2024-02-29T12:34:56.123Z")
         )
       end
 
       # Publishes `record` through real protobuf encoding and returns the decoded native message. The message
       # is frozen (deeply, by `google-protobuf`), so every example also verifies that preparation does not mutate it.
+      def build_preparer(artifacts)
+        metadata = RuntimeMetadata::Schema.from_schema_artifacts(artifacts)
+        described_class.new(
+          metadata: metadata,
+          descriptors: Descriptors.new(metadata),
+          scalar_types_by_name: artifacts.runtime_metadata.scalar_types_by_name
+        )
+      end
+
       def native_record(record = {}, type: "Product", via: @publisher)
         native = via.round_trip(Indexer::Event.new(
           op: "upsert", type: type, id: "p1", version: 1,

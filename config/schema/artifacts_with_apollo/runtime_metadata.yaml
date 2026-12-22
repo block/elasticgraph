@@ -3244,6 +3244,13 @@ indexer_extension_modules:
               type: ID
         Date:
           scalar: Date
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::Date
+            require_path: elastic_graph/proto_ingestion/scalar_validators
+        DateTime:
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::Timestamp
+            require_path: elastic_graph/proto_ingestion/scalar_validators
         DirectWholesaler:
           fields_by_name:
             id:
@@ -3254,6 +3261,10 @@ indexer_extension_modules:
               type: ID
             manufacturer_id:
               type: ID
+        Float:
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::Float
+            require_path: elastic_graph/proto_ingestion/scalar_validators
         GeneralManager:
           fields_by_name:
             id:
@@ -3276,8 +3287,14 @@ indexer_extension_modules:
           scalar: ID
         JsonSafeLong:
           scalar: JsonSafeLong
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::JsonSafeLong
+            require_path: elastic_graph/proto_ingestion/scalar_validators
         LocalTime:
           scalar: LocalTime
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::LocalTime
+            require_path: elastic_graph/proto_ingestion/scalar_validators
         Manufacturer:
           fields_by_name:
             id:
@@ -3345,6 +3362,9 @@ indexer_extension_modules:
               name_in_index: the_record
         Untyped:
           scalar: Untyped
+          validator:
+            name: ElasticGraph::ProtoIngestion::ScalarValidators::Untyped
+            require_path: elastic_graph/proto_ingestion/scalar_validators
         Widget:
           fields_by_name:
             component_ids:
