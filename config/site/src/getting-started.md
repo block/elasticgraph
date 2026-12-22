@@ -151,7 +151,7 @@ such as [Buildkite](https://buildkite.com/), [CircleCI](https://circleci.com/),
 ElasticGraph can be deployed in two different ways:
 
 * As a standard Ruby [Rack](https://github.com/rack/rack) application using [elasticgraph-rack](https://github.com/block/elasticgraph/tree/main/elasticgraph-rack).
-  Similar to a [Rails](https://rubyonrails.org/) or [Sinatra](https://sinatrarb.com/) app, you can serve ElasticGraph from
+  Similar to a [Rails](https://rubyonrails.org/) or [Sinatra](https://sinatra.run/) app, you can serve ElasticGraph from
   [any of the webservers](https://github.com/rack/rack#supported-web-servers) that support the Rack spec. Or you could mount your
   ElasticGraph GraphQL endpoint inside an existing Rails or Sinatra application!
 * As a serverless application in AWS using [elasticgraph-graphql_lambda](https://github.com/block/elasticgraph/tree/main/elasticgraph-graphql_lambda).
