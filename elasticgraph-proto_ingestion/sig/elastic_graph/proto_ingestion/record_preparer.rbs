@@ -4,11 +4,16 @@ module ElasticGraph
       type typePlan = Type | AbstractType
 
       @metadata: RuntimeMetadata::Schema
+      @descriptors: Descriptors
       @scalar_types_by_name: ::Hash[::String, SchemaArtifacts::RuntimeMetadata::ScalarType]
       @types: Support::ThreadSafeCache[::Class, typePlan]
       @enums: Support::ThreadSafeCache[::Google::Protobuf::EnumDescriptor, ::Hash[::Symbol, ::String?]]
 
-      def initialize: (schemaArtifacts) -> void
+      def initialize: (
+        metadata: RuntimeMetadata::Schema,
+        descriptors: Descriptors,
+        scalar_types_by_name: ::Hash[::String, SchemaArtifacts::RuntimeMetadata::ScalarType]
+      ) -> void
       def prepare_for_index: (::String, untyped, ::Hash[::String, untyped]?) -> ::Hash[::String, untyped]?
 
       class Type < ::Data
@@ -45,12 +50,7 @@ module ElasticGraph
       def build_type: (::Google::Protobuf::Descriptor) -> typePlan
       def build_field: (::Google::Protobuf::Descriptor, ::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?) -> Field
       def build_enum: (::Google::Protobuf::EnumDescriptor) -> ::Hash[::Symbol, ::String?]
-      def build_scalar_preparer: (
-        ::Google::Protobuf::FieldDescriptor,
-        RuntimeMetadata::Field?,
-        ?message_descriptor: ::Google::Protobuf::Descriptor?
-      ) -> ^(untyped) -> untyped
-      def type_name_for: (::Google::Protobuf::Descriptor | ::Google::Protobuf::EnumDescriptor) -> ::String
+      def build_scalar_preparer: (::Google::Protobuf::FieldDescriptor, RuntimeMetadata::Field?) -> ^(untyped) -> untyped
     end
   end
 end

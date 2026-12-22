@@ -10,12 +10,19 @@ module ElasticGraph
           attr_reader protobuf_field_comment: ::String?
 
           def protobuf: (type: ::String, ?import: ::String?, ?field_comment: ::String?) -> void
+
+          @protobuf_validator_ref: ::Hash[::String, ::String]?
+          def validate_protobuf_with: (::String, defined_at: ::String) -> void
           def initialize_proto_extension: () { () -> void } -> void
           def proto_name: () -> ::String
           def proto_type_reference: (::String package_name) -> ::String
           def proto_ingestion_metadata: () -> RuntimeMetadata::Type
           def to_proto: (Schema schema, ::String package_name) -> nil
           def referenced_proto_types: () -> ::Array[::ElasticGraph::SchemaDefinition::SchemaElements::graphQLType]
+
+          private
+
+          def apply_built_in_protobuf_validator: (::String) -> void
         end
       end
     end

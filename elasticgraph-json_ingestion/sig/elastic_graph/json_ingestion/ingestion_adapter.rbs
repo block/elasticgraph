@@ -3,7 +3,7 @@ module ElasticGraph
     class IngestionAdapter
       include ::ElasticGraph::Indexer::IngestionAdapter::_Adapter
 
-      ValidationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::ValidationResult)
+      NormalizationResult: singleton(::ElasticGraph::Indexer::IngestionAdapter::NormalizationResult)
 
       attr_reader envelope_validator: EnvelopeValidator
 

@@ -19,8 +19,8 @@ module ElasticGraph
     # {IndexerExtension} that {SchemaDefinition::APIExtension} registers.
     class IngestionAdapter
       # Shorthand for the result type defined by the indexer's ingestion adapter interface.
-      ValidationResult = ElasticGraph::Indexer::IngestionAdapter::ValidationResult
-      private_constant :ValidationResult
+      NormalizationResult = ElasticGraph::Indexer::IngestionAdapter::NormalizationResult
+      private_constant :NormalizationResult
 
       # @return [EnvelopeValidator] validates decoded JSON payloads before operations are built from them
       # @dynamic envelope_validator
@@ -38,13 +38,13 @@ module ElasticGraph
         @record_preparer_factory = RecordPreparerFactory.new(schema_artifacts)
       end
 
-      # Validates the record of the given event and resolves the record preparer appropriate for
-      # the event's JSON schema version.
+      # Copies the envelope `id` into the record of the given event, validates the record, and resolves
+      # the record preparer appropriate for the event's JSON schema version.
       #
       # @param event [ElasticGraph::Indexer::Event] an ElasticGraph indexing event
       # @param skip_record_validation [Boolean] whether to skip record validation
-      # @return [ElasticGraph::Indexer::IngestionAdapter::ValidationResult] the result of validating the event
-      def validate_event(event, skip_record_validation: false)
+      # @return [ElasticGraph::Indexer::IngestionAdapter::NormalizationResult] the normalized event and its record preparer, or the validation failure
+      def normalize_event(event, skip_record_validation: false)
         # Envelope validation has already confirmed that a version can be selected for this event.
         schema_version = event.schema_version # : ::Integer
         selected_json_schema_version = @envelope_validator.closest_available_json_schema_version(schema_version) # : ::Integer
@@ -53,10 +53,10 @@ module ElasticGraph
         record = event.record.merge("id" => event.id)
 
         if !skip_record_validation && (error_message = @envelope_validator.validator(event.type, selected_json_schema_version).validate_with_error_message(record))
-          return ValidationResult.invalid(validation_target: "#{event.type} record", message: error_message)
+          return NormalizationResult.invalid(validation_target: "#{event.type} record", message: error_message)
         end
 
-        ValidationResult.valid(event.with(record: record), @record_preparer_factory.for_json_schema_version(selected_json_schema_version))
+        NormalizationResult.valid(event.with(record: record), @record_preparer_factory.for_json_schema_version(selected_json_schema_version))
       end
 
       private
@@ -64,7 +64,7 @@ module ElasticGraph
       # simplecov:disable -- this should not be called. Instead, it exists to guard against wrongly raising an error from this class.
       def raise(*args)
         super("`raise` was called on `JSONIngestion::IngestionAdapter`, but should not. Instead, return " \
-          "`ValidationResult.invalid(...)` so that we can accumulate all invalid events and allow " \
+          "`NormalizationResult.invalid(...)` so that we can accumulate all invalid events and allow " \
           "the valid events to still be processed.")
       end
       # simplecov:enable
