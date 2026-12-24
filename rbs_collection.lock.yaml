@@ -10,7 +10,7 @@ gems:
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
 - name: addressable
-  version: '2.8'
+  version: '2.10'
   source:
     type: git
     name: ruby/gem_rbs_collection
@@ -34,27 +34,27 @@ gems:
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
 - name: aws-sdk-cloudwatch
-  version: 1.152.0
+  version: 1.162.0
   source:
     type: rubygems
 - name: aws-sdk-core
-  version: 3.260.0
+  version: 3.272.0
   source:
     type: rubygems
 - name: aws-sdk-kms
-  version: 1.135.0
+  version: 1.145.0
   source:
     type: rubygems
 - name: aws-sdk-lambda
-  version: 1.203.0
+  version: 1.216.0
   source:
     type: rubygems
 - name: aws-sdk-s3
-  version: 1.235.0
+  version: 1.245.2
   source:
     type: rubygems
 - name: aws-sdk-sqs
-  version: 1.122.0
+  version: 1.131.0
   source:
     type: rubygems
 - name: base64
@@ -226,7 +226,7 @@ gems:
     remote: https://github.com/ruby/gem_rbs_collection.git
     repo_dir: gems
 - name: kramdown
-  version: '2.5'
+  version: '2.6'
   source:
     type: git
     name: ruby/gem_rbs_collection
