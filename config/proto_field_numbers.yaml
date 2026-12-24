@@ -13,336 +13,966 @@
 messages:
   Address:
     fields:
-      id: 1
-      full_address: 2
-      timestamps: 3
-      geo_location: 4
-      shapes: 5
-      manufacturer_id: 6
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      full_address:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      timestamps:
+        field_number: 3
+        proto_type: ".elasticgraph.AddressTimestamps"
+        list_depth: 0
+      geo_location:
+        field_number: 4
+        proto_type: ".elasticgraph.GeoLocation"
+        list_depth: 0
+      shapes:
+        field_number: 5
+        proto_type: ".elasticgraph.GeoShape"
+        list_depth: 1
+      manufacturer_id:
+        field_number: 6
+        proto_type: string
+        list_depth: 0
     next_number: 7
   AddressTimestamps:
     fields:
-      created_at: 1
+      created_at:
+        field_number: 1
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
     next_number: 2
   Affiliations:
     fields:
-      sponsorships_nested: 1
-      sponsorships_object: 2
+      sponsorships_nested:
+        field_number: 1
+        proto_type: ".elasticgraph.Sponsorship"
+        list_depth: 1
+      sponsorships_object:
+        field_number: 2
+        proto_type: ".elasticgraph.Sponsorship"
+        list_depth: 1
     next_number: 3
   BrokerWholesaler:
     fields:
-      id: 1
-      active: 2
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      active:
+        field_number: 2
+        proto_type: bool
+        list_depth: 0
     next_number: 3
   Coach:
     fields:
-      id: 1
-      name: 2
-      salary: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      salary:
+        field_number: 3
+        proto_type: int32
+        list_depth: 0
     next_number: 4
   CoachProfile:
     fields:
-      id: 1
-      team_id: 2
-      coach_id: 3
-      annual_salary: 4
-      team_league: 5
-      team_formed_on: 6
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      team_id:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      coach_id:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
+      annual_salary:
+        field_number: 4
+        proto_type: int32
+        list_depth: 0
+      team_league:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
+      team_formed_on:
+        field_number: 6
+        proto_type: string
+        list_depth: 0
     next_number: 7
   Company:
     fields:
-      id: 1
-      name: 2
-      stock_ticker: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      stock_ticker:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
     next_number: 4
   Component:
     fields:
-      id: 1
-      name: 2
-      created_at: 3
-      position: 4
-      tags: 5
-      widget_name: 6
-      widget_tags: 7
-      widget_workspace_id: 8
-      widget_size: 9
-      widget_cost: 10
-      designer_name: 11
-      part_ids: 12
-      owner_ids: 13
-      owner_id: 14
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 3
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      position:
+        field_number: 4
+        proto_type: ".elasticgraph.Position"
+        list_depth: 0
+      tags:
+        field_number: 5
+        proto_type: string
+        list_depth: 1
+      widget_name:
+        field_number: 6
+        proto_type: string
+        list_depth: 0
+      widget_tags:
+        field_number: 7
+        proto_type: string
+        list_depth: 1
+      widget_workspace_id:
+        field_number: 8
+        proto_type: string
+        list_depth: 0
+      widget_size:
+        field_number: 9
+        proto_type: ".elasticgraph.Size"
+        list_depth: 0
+      widget_cost:
+        field_number: 10
+        proto_type: ".elasticgraph.Money"
+        list_depth: 0
+      designer_name:
+        field_number: 11
+        proto_type: string
+        list_depth: 0
+      part_ids:
+        field_number: 12
+        proto_type: string
+        list_depth: 1
+      owner_ids:
+        field_number: 13
+        proto_type: string
+        list_depth: 1
+      owner_id:
+        field_number: 14
+        proto_type: string
+        list_depth: 0
     next_number: 15
   ComponentDesign:
     fields:
-      id: 1
-      component_id: 2
-      designer_name: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      component_id:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      designer_name:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
     next_number: 4
   DirectWholesaler:
     fields:
-      id: 1
-      active: 2
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      active:
+        field_number: 2
+        proto_type: bool
+        list_depth: 0
     next_number: 3
   DistributionChannel:
     fields:
-      online_store: 1
-      physical_store: 2
-      direct_wholesaler: 3
-      broker_wholesaler: 4
+      online_store:
+        field_number: 1
+        proto_type: ".elasticgraph.OnlineStore"
+        list_depth: 0
+      physical_store:
+        field_number: 2
+        proto_type: ".elasticgraph.PhysicalStore"
+        list_depth: 0
+      direct_wholesaler:
+        field_number: 3
+        proto_type: ".elasticgraph.DirectWholesaler"
+        list_depth: 0
+      broker_wholesaler:
+        field_number: 4
+        proto_type: ".elasticgraph.BrokerWholesaler"
+        list_depth: 0
     next_number: 5
   ElasticGraphEventEnvelope:
     fields:
-      op: 1
-      id: 2
-      version: 3
-      latency_timestamps: 4
-      address: 5
-      broker_wholesaler: 6
-      coach_profile: 7
-      company: 8
-      component: 9
-      component_design: 10
-      direct_wholesaler: 11
-      distribution_channel: 12
-      electrical_part: 13
-      general_manager_profile: 14
-      manufacturer: 15
-      mechanical_part: 16
-      named_inventor: 17
-      online_store: 18
-      person: 19
-      physical_store: 20
-      sponsor: 21
-      team: 22
-      widget: 23
-      widget_workspace: 24
+      op:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      id:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      version:
+        field_number: 3
+        proto_type: int64
+        list_depth: 0
+      latency_timestamps:
+        field_number: 4
+        proto_type: map<string, google.protobuf.Timestamp>
+        list_depth: 1
+      address:
+        field_number: 5
+        proto_type: ".elasticgraph.Address"
+        list_depth: 0
+      broker_wholesaler:
+        field_number: 6
+        proto_type: ".elasticgraph.BrokerWholesaler"
+        list_depth: 0
+      coach_profile:
+        field_number: 7
+        proto_type: ".elasticgraph.CoachProfile"
+        list_depth: 0
+      company:
+        field_number: 8
+        proto_type: ".elasticgraph.Company"
+        list_depth: 0
+      component:
+        field_number: 9
+        proto_type: ".elasticgraph.Component"
+        list_depth: 0
+      component_design:
+        field_number: 10
+        proto_type: ".elasticgraph.ComponentDesign"
+        list_depth: 0
+      direct_wholesaler:
+        field_number: 11
+        proto_type: ".elasticgraph.DirectWholesaler"
+        list_depth: 0
+      distribution_channel:
+        field_number: 12
+        proto_type: ".elasticgraph.DistributionChannel"
+        list_depth: 0
+      electrical_part:
+        field_number: 13
+        proto_type: ".elasticgraph.ElectricalPart"
+        list_depth: 0
+      general_manager_profile:
+        field_number: 14
+        proto_type: ".elasticgraph.GeneralManagerProfile"
+        list_depth: 0
+      manufacturer:
+        field_number: 15
+        proto_type: ".elasticgraph.Manufacturer"
+        list_depth: 0
+      mechanical_part:
+        field_number: 16
+        proto_type: ".elasticgraph.MechanicalPart"
+        list_depth: 0
+      named_inventor:
+        field_number: 17
+        proto_type: ".elasticgraph.NamedInventor"
+        list_depth: 0
+      online_store:
+        field_number: 18
+        proto_type: ".elasticgraph.OnlineStore"
+        list_depth: 0
+      person:
+        field_number: 19
+        proto_type: ".elasticgraph.Person"
+        list_depth: 0
+      physical_store:
+        field_number: 20
+        proto_type: ".elasticgraph.PhysicalStore"
+        list_depth: 0
+      sponsor:
+        field_number: 21
+        proto_type: ".elasticgraph.Sponsor"
+        list_depth: 0
+      team:
+        field_number: 22
+        proto_type: ".elasticgraph.Team"
+        list_depth: 0
+      widget:
+        field_number: 23
+        proto_type: ".elasticgraph.Widget"
+        list_depth: 0
+      widget_workspace:
+        field_number: 24
+        proto_type: ".elasticgraph.WidgetWorkspace"
+        list_depth: 0
     next_number: 25
   ElectricalPart:
     fields:
-      id: 1
-      name: 2
-      created_at: 3
-      voltage: 4
-      manufacturer_id: 5
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 3
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      voltage:
+        field_number: 4
+        proto_type: int32
+        list_depth: 0
+      manufacturer_id:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
     next_number: 6
   GeneralManager:
     fields:
-      id: 1
-      name: 2
-      salary: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      salary:
+        field_number: 3
+        proto_type: int32
+        list_depth: 0
     next_number: 4
   GeneralManagerProfile:
     fields:
-      id: 1
-      team_id: 2
-      annual_salary: 3
-      team_league: 4
-      team_formed_on: 5
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      team_id:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      annual_salary:
+        field_number: 3
+        proto_type: int32
+        list_depth: 0
+      team_league:
+        field_number: 4
+        proto_type: string
+        list_depth: 0
+      team_formed_on:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
     next_number: 6
   GeoLocation:
     fields:
-      latitude: 1
-      longitude: 2
+      latitude:
+        field_number: 1
+        proto_type: double
+        list_depth: 0
+      longitude:
+        field_number: 2
+        proto_type: double
+        list_depth: 0
     next_number: 3
   GeoShape:
     fields:
-      type: 1
-      coordinates: 2
+      type:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      coordinates:
+        field_number: 2
+        proto_type: double
+        list_depth: 1
     next_number: 3
   Inventor:
     fields:
-      person: 1
-      company: 2
+      person:
+        field_number: 1
+        proto_type: ".elasticgraph.Person"
+        list_depth: 0
+      company:
+        field_number: 2
+        proto_type: ".elasticgraph.Company"
+        list_depth: 0
     next_number: 3
   Manufacturer:
     fields:
-      id: 1
-      name: 2
-      created_at: 3
-      ceo: 4
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 3
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      ceo:
+        field_number: 4
+        proto_type: ".elasticgraph.Person"
+        list_depth: 0
     next_number: 5
   MechanicalPart:
     fields:
-      id: 1
-      name: 2
-      created_at: 3
-      material: 4
-      manufacturer_id: 5
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 3
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      material:
+        field_number: 4
+        proto_type: ".elasticgraph.Material"
+        list_depth: 0
+      manufacturer_id:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
     next_number: 6
   Money:
     fields:
-      currency: 1
-      amount_cents: 2
+      currency:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      amount_cents:
+        field_number: 2
+        proto_type: int32
+        list_depth: 0
     next_number: 3
   NamedInventor:
     fields:
-      person: 1
-      company: 2
+      person:
+        field_number: 1
+        proto_type: ".elasticgraph.Person"
+        list_depth: 0
+      company:
+        field_number: 2
+        proto_type: ".elasticgraph.Company"
+        list_depth: 0
     next_number: 3
   OnlineStore:
     fields:
-      id: 1
-      established_on: 2
-      active: 3
-      name: 4
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      established_on:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      active:
+        field_number: 3
+        proto_type: bool
+        list_depth: 0
+      name:
+        field_number: 4
+        proto_type: string
+        list_depth: 0
     next_number: 5
   Person:
     fields:
-      id: 1
-      name: 2
-      nationality: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      nationality:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
     next_number: 4
   PhysicalStore:
     fields:
-      id: 1
-      established_on: 2
-      active: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      established_on:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      active:
+        field_number: 3
+        proto_type: bool
+        list_depth: 0
     next_number: 4
   Player:
     fields:
-      name: 1
-      nicknames: 2
-      affiliations: 3
-      seasons_nested: 4
-      seasons_object: 5
+      name:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      nicknames:
+        field_number: 2
+        proto_type: string
+        list_depth: 1
+      affiliations:
+        field_number: 3
+        proto_type: ".elasticgraph.Affiliations"
+        list_depth: 0
+      seasons_nested:
+        field_number: 4
+        proto_type: ".elasticgraph.PlayerSeason"
+        list_depth: 1
+      seasons_object:
+        field_number: 5
+        proto_type: ".elasticgraph.PlayerSeason"
+        list_depth: 1
     next_number: 6
   PlayerSeason:
     fields:
-      year: 1
-      games_played: 2
-      awards: 3
+      year:
+        field_number: 1
+        proto_type: int32
+        list_depth: 0
+      games_played:
+        field_number: 2
+        proto_type: int32
+        list_depth: 0
+      awards:
+        field_number: 3
+        proto_type: string
+        list_depth: 1
     next_number: 4
   Position:
     fields:
-      x: 1
-      "y": 2
+      x:
+        field_number: 1
+        proto_type: double
+        list_depth: 0
+      "y":
+        field_number: 2
+        proto_type: double
+        list_depth: 0
     next_number: 3
   Sponsor:
     fields:
-      id: 1
-      name: 2
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
     next_number: 3
   Sponsorship:
     fields:
-      sponsor_id: 1
-      annual_total: 2
+      sponsor_id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      annual_total:
+        field_number: 2
+        proto_type: ".elasticgraph.Money"
+        list_depth: 0
     next_number: 3
   Staff:
     fields:
-      coaches: 1
-      general_manager: 2
+      coaches:
+        field_number: 1
+        proto_type: ".elasticgraph.Coach"
+        list_depth: 1
+      general_manager:
+        field_number: 2
+        proto_type: ".elasticgraph.GeneralManager"
+        list_depth: 0
     next_number: 3
   Team:
     fields:
-      id: 1
-      league: 2
-      country_code: 3
-      formed_on: 4
-      current_name: 5
-      past_names: 6
-      won_championships_at: 7
-      details: 8
-      stadium_location: 9
-      forbes_valuations: 10
-      forbes_valuation_moneys_nested: 11
-      forbes_valuation_moneys_object: 12
-      current_players_nested: 13
-      current_players_object: 14
-      seasons_nested: 15
-      seasons_object: 16
-      nested_fields: 17
-      nested_fields2: 18
-      staff: 19
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      league:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      country_code:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
+      formed_on:
+        field_number: 4
+        proto_type: string
+        list_depth: 0
+      current_name:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
+      past_names:
+        field_number: 6
+        proto_type: string
+        list_depth: 1
+      won_championships_at:
+        field_number: 7
+        proto_type: google.protobuf.Timestamp
+        list_depth: 1
+      details:
+        field_number: 8
+        proto_type: ".elasticgraph.TeamDetails"
+        list_depth: 0
+      stadium_location:
+        field_number: 9
+        proto_type: ".elasticgraph.GeoLocation"
+        list_depth: 0
+      forbes_valuations:
+        field_number: 10
+        proto_type: int64
+        list_depth: 1
+      forbes_valuation_moneys_nested:
+        field_number: 11
+        proto_type: ".elasticgraph.Money"
+        list_depth: 1
+      forbes_valuation_moneys_object:
+        field_number: 12
+        proto_type: ".elasticgraph.Money"
+        list_depth: 1
+      current_players_nested:
+        field_number: 13
+        proto_type: ".elasticgraph.Player"
+        list_depth: 1
+      current_players_object:
+        field_number: 14
+        proto_type: ".elasticgraph.Player"
+        list_depth: 1
+      seasons_nested:
+        field_number: 15
+        proto_type: ".elasticgraph.TeamSeason"
+        list_depth: 1
+      seasons_object:
+        field_number: 16
+        proto_type: ".elasticgraph.TeamSeason"
+        list_depth: 1
+      nested_fields:
+        field_number: 17
+        proto_type: ".elasticgraph.TeamNestedFields"
+        list_depth: 0
+      nested_fields2:
+        field_number: 18
+        proto_type: ".elasticgraph.TeamNestedFields"
+        list_depth: 0
+      staff:
+        field_number: 19
+        proto_type: ".elasticgraph.Staff"
+        list_depth: 0
     next_number: 20
   TeamDetails:
     fields:
-      uniform_colors: 1
-      count: 2
+      uniform_colors:
+        field_number: 1
+        proto_type: string
+        list_depth: 1
+      count:
+        field_number: 2
+        proto_type: int32
+        list_depth: 0
     next_number: 3
   TeamNestedFields:
     fields:
-      forbes_valuation_moneys: 1
-      current_players: 2
-      seasons: 3
+      forbes_valuation_moneys:
+        field_number: 1
+        proto_type: ".elasticgraph.Money"
+        list_depth: 1
+      current_players:
+        field_number: 2
+        proto_type: ".elasticgraph.Player"
+        list_depth: 1
+      seasons:
+        field_number: 3
+        proto_type: ".elasticgraph.TeamSeason"
+        list_depth: 1
     next_number: 4
   TeamRecord:
     fields:
-      wins: 1
-      losses: 2
-      last_win_on: 3
-      first_win_on: 4
+      wins:
+        field_number: 1
+        proto_type: int32
+        list_depth: 0
+      losses:
+        field_number: 2
+        proto_type: int32
+        list_depth: 0
+      last_win_on:
+        field_number: 3
+        proto_type: string
+        list_depth: 0
+      first_win_on:
+        field_number: 4
+        proto_type: string
+        list_depth: 0
     next_number: 5
   TeamSeason:
     fields:
-      record: 1
-      year: 2
-      notes: 3
-      count: 4
-      started_at: 5
-      won_games_at: 6
-      was_shortened: 7
-      players_nested: 8
-      players_object: 9
-      stadium_location: 10
-      result: 11
+      record:
+        field_number: 1
+        proto_type: ".elasticgraph.TeamRecord"
+        list_depth: 0
+      year:
+        field_number: 2
+        proto_type: int32
+        list_depth: 0
+      notes:
+        field_number: 3
+        proto_type: string
+        list_depth: 1
+      count:
+        field_number: 4
+        proto_type: int32
+        list_depth: 0
+      started_at:
+        field_number: 5
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      won_games_at:
+        field_number: 6
+        proto_type: google.protobuf.Timestamp
+        list_depth: 1
+      was_shortened:
+        field_number: 7
+        proto_type: bool
+        list_depth: 0
+      players_nested:
+        field_number: 8
+        proto_type: ".elasticgraph.Player"
+        list_depth: 1
+      players_object:
+        field_number: 9
+        proto_type: ".elasticgraph.Player"
+        list_depth: 1
+      stadium_location:
+        field_number: 10
+        proto_type: ".elasticgraph.GeoLocation"
+        list_depth: 0
+      result:
+        field_number: 11
+        proto_type: ".elasticgraph.SeasonResult"
+        list_depth: 0
     next_number: 12
   Widget:
     fields:
-      id: 1
-      workspace_id: 2
-      amount_cents: 3
-      cost: 4
-      cost_currency_unit: 5
-      cost_currency_name: 6
-      cost_currency_symbol: 7
-      cost_currency_primary_continent: 8
-      cost_currency_introduced_on: 9
-      name: 10
-      internal_name: 11
-      internal_highlightable_name: 12
-      name_text: 13
-      description: 14
-      created_at: 15
-      created_at_time_of_day: 16
-      created_on: 17
-      release_timestamps: 18
-      release_dates: 19
-      component_ids: 20
-      options: 21
-      internal_details: 22
-      internal_highlightable_details: 23
-      the_options: 24
-      inventor: 25
-      named_inventor: 26
-      weight_in_ng_str: 27
-      weight_in_ng: 28
-      tags: 29
-      amounts: 30
-      fees: 31
-      metadata: 32
-      workspace_name: 33
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      workspace_id:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      amount_cents:
+        field_number: 3
+        proto_type: int32
+        list_depth: 0
+      cost:
+        field_number: 4
+        proto_type: ".elasticgraph.Money"
+        list_depth: 0
+      cost_currency_unit:
+        field_number: 5
+        proto_type: string
+        list_depth: 0
+      cost_currency_name:
+        field_number: 6
+        proto_type: string
+        list_depth: 0
+      cost_currency_symbol:
+        field_number: 7
+        proto_type: string
+        list_depth: 0
+      cost_currency_primary_continent:
+        field_number: 8
+        proto_type: string
+        list_depth: 0
+      cost_currency_introduced_on:
+        field_number: 9
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 10
+        proto_type: string
+        list_depth: 0
+      internal_name:
+        field_number: 11
+        proto_type: string
+        list_depth: 0
+      internal_highlightable_name:
+        field_number: 12
+        proto_type: string
+        list_depth: 0
+      name_text:
+        field_number: 13
+        proto_type: string
+        list_depth: 0
+      description:
+        field_number: 14
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 15
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
+      created_at_time_of_day:
+        field_number: 16
+        proto_type: string
+        list_depth: 0
+      created_on:
+        field_number: 17
+        proto_type: string
+        list_depth: 0
+      release_timestamps:
+        field_number: 18
+        proto_type: google.protobuf.Timestamp
+        list_depth: 1
+      release_dates:
+        field_number: 19
+        proto_type: string
+        list_depth: 1
+      component_ids:
+        field_number: 20
+        proto_type: string
+        list_depth: 1
+      options:
+        field_number: 21
+        proto_type: ".elasticgraph.WidgetOptions"
+        list_depth: 0
+      internal_details:
+        field_number: 22
+        proto_type: ".elasticgraph.WidgetInternalDetails"
+        list_depth: 0
+      internal_highlightable_details:
+        field_number: 23
+        proto_type: ".elasticgraph.WidgetInternalDetails"
+        list_depth: 0
+      the_options:
+        field_number: 24
+        proto_type: ".elasticgraph.WidgetOptions"
+        list_depth: 0
+      inventor:
+        field_number: 25
+        proto_type: ".elasticgraph.Inventor"
+        list_depth: 0
+      named_inventor:
+        field_number: 26
+        proto_type: ".elasticgraph.NamedInventor"
+        list_depth: 0
+      weight_in_ng_str:
+        field_number: 27
+        proto_type: int64
+        list_depth: 0
+      weight_in_ng:
+        field_number: 28
+        proto_type: int64
+        list_depth: 0
+      tags:
+        field_number: 29
+        proto_type: string
+        list_depth: 1
+      amounts:
+        field_number: 30
+        proto_type: int32
+        list_depth: 1
+      fees:
+        field_number: 31
+        proto_type: ".elasticgraph.Money"
+        list_depth: 1
+      metadata:
+        field_number: 32
+        proto_type: string
+        list_depth: 0
+      workspace_name:
+        field_number: 33
+        proto_type: string
+        list_depth: 0
     next_number: 34
   WidgetInternalDetails:
     fields:
-      name: 1
+      name:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
     next_number: 2
   WidgetOptions:
     fields:
-      size: 1
-      the_size: 2
-      color: 3
-      is_draft: 4
+      size:
+        field_number: 1
+        proto_type: ".elasticgraph.Size"
+        list_depth: 0
+      the_size:
+        field_number: 2
+        proto_type: ".elasticgraph.Size"
+        list_depth: 0
+      color:
+        field_number: 3
+        proto_type: ".elasticgraph.Color"
+        list_depth: 0
+      is_draft:
+        field_number: 4
+        proto_type: bool
+        list_depth: 0
     next_number: 5
   WidgetWorkspace:
     fields:
-      id: 1
-      name: 2
-      widget: 3
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      name:
+        field_number: 2
+        proto_type: string
+        list_depth: 0
+      widget:
+        field_number: 3
+        proto_type: ".elasticgraph.WorkspaceWidget"
+        list_depth: 0
     next_number: 4
   WorkspaceWidget:
     fields:
-      id: 1
-      created_at: 2
+      id:
+        field_number: 1
+        proto_type: string
+        list_depth: 0
+      created_at:
+        field_number: 2
+        proto_type: google.protobuf.Timestamp
+        list_depth: 0
     next_number: 3
 enums:
   Color:
