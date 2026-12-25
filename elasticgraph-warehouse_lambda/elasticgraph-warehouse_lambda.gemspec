@@ -40,7 +40,7 @@ Gem::Specification.new do |spec|
     end - [".rspec", "Gemfile", ".yardopts"]
   end
 
-  spec.required_ruby_version = [">= 3.4", "< 4.1"]
+  spec.required_ruby_version = [">= 3.4", "< 4.2"]
 
   spec.add_dependency "elasticgraph-indexer_lambda", ElasticGraph::VERSION
   spec.add_dependency "elasticgraph-lambda_support", ElasticGraph::VERSION

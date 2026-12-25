@@ -42,7 +42,7 @@ jobs:
     - name: Set up Ruby
       uses: ruby/setup-ruby@v1.348.0
       with:
-        ruby-version: "4.0"
+        ruby-version: "4.1"
         bundler-cache: true # runs 'bundle install' and caches installed gems automatically
 
     - name: Build Jekyll site

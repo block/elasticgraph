@@ -59,6 +59,9 @@ group :site do
     gem "yard", "~> 0.9", ">= 0.9.45"
     gem "yard-doctest", "~> 0.1", ">= 0.1.17"
     gem "yard-markdown", "~> 0.10"
+    # Pin to a GitHub SHA until Ruby 4.1 support has been released: `eventmachine` 1.2.7 (used by `jekyll`
+    # via `em-websocket`) fails to compile on Ruby 4.1.
+    gem "eventmachine", github: "eventmachine/eventmachine", ref: "e4f55083c576148e97c50cfdb6714b32eff224f6"
     gem "irb", "~> 1.19" # Needed for yard on Ruby 4.0
   end
 
