@@ -19,7 +19,8 @@ group :development do
   gem "coderay", "~> 1.1", ">= 1.1.3"
   gem "factory_bot", "~> 6.6"
   gem "faker", "~> 3.8"
-  gem "flatware-rspec", "~> 2.4", platforms: :ruby
+  # Pin to a GitHub SHA until Ruby 4.1 support has been released: https://github.com/briandunn/flatware/pull/129
+  gem "flatware-rspec", "~> 2.4", platforms: :ruby, github: "briandunn/flatware", ref: "5fbccda334ca44ee34f1f9800b037067ad0afc4d"
   gem "httpx", "~> 1.9", ">= 1.9.1"
   gem "memory_profiler", "~> 1.1"
   gem "nokogiri", "~> 1.19", ">= 1.19.7"

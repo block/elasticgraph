@@ -87,7 +87,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1.348.0
+        uses: ruby/setup-ruby@v1.351.0
         with:
           ruby-version: ${{ matrix.ruby }}
           bundler-cache: true # runs 'bundle install' and caches installed gems automatically
@@ -127,7 +127,7 @@ jobs:
         uses: actions/checkout@v7.0.1
 
       - name: Setup Ruby
-        uses: ruby/setup-ruby@v1.348.0
+        uses: ruby/setup-ruby@v1.351.0
         with:
           ruby-version: "4.1"
           # This job publishes images from main, so it must not restore a gem cache another run could have written.

@@ -1,4 +1,18 @@
 GIT
+  remote: https://github.com/briandunn/flatware.git
+  revision: 5fbccda334ca44ee34f1f9800b037067ad0afc4d
+  ref: 5fbccda334ca44ee34f1f9800b037067ad0afc4d
+  specs:
+    flatware (2.4.0)
+      benchmark
+      drb
+      logger
+      thor (< 2.0)
+    flatware-rspec (2.4.0)
+      flatware (= 2.4.0)
+      rspec (>= 3.8)
+
+GIT
   remote: https://github.com/eventmachine/eventmachine.git
   revision: e4f55083c576148e97c50cfdb6714b32eff224f6
   ref: e4f55083c576148e97c50cfdb6714b32eff224f6
@@ -352,14 +366,6 @@ GEM
     filewatcher (3.0.1)
       logger (~> 1.7)
       module_methods (~> 1.0)
-    flatware (2.4.0)
-      benchmark
-      drb
-      logger
-      thor (< 2.0)
-    flatware-rspec (2.4.0)
-      flatware (= 2.4.0)
-      rspec (>= 3.8)
     forwardable-extended (2.6.0)
     google-protobuf (4.36.2)
       bigdecimal
@@ -723,7 +729,7 @@ DEPENDENCIES
   factory_bot (~> 6.6)
   faker (~> 3.8)
   filewatcher (~> 3.0, >= 3.0.1)
-  flatware-rspec (~> 2.4)
+  flatware-rspec (~> 2.4)!
   graphql-c_parser (~> 1.2)
   grpc-tools (~> 1.85, >= 1.85.4)
   html-proofer (~> 5.2, >= 5.2.3)
@@ -837,8 +843,8 @@ CHECKSUMS
   fiber-storage (1.0.1) sha256=f48e5b6d8b0be96dac486332b55cee82240057065dc761c1ea692b2e719240e1
   fileutils (1.8.2) sha256=351a01fb4870db69bb9a8d8d5ab816680d859724b80eb026f31ddd48057e5a4a
   filewatcher (3.0.1) sha256=b0f51e568cf112f72392053ae5ff5afa267592489091ee9f93c20fc275597f5a
-  flatware (2.4.0) sha256=67623b700d53b2ce1d1ef98bef938600a136c804630fb2e74eade69c67e04559
-  flatware-rspec (2.4.0) sha256=5c7494fab9bdddd3edd7348cccaf6ec2a483bbe473998700f086add713182938
+  flatware (2.4.0)
+  flatware-rspec (2.4.0)
   forwardable-extended (2.6.0) sha256=1bec948c469bbddfadeb3bd90eb8c85f6e627a412a3e852acfd7eaedbac3ec97
   google-protobuf (4.36.2) sha256=2f8daff50ae14aad36ab0ccdcf284065fa71d726c444efe114e6db82ffe62494
   google-protobuf (4.36.2-arm64-darwin) sha256=f70d810e6bbab9d8ad9c1d5fd685a21de4c10ad3ad32efb9455e17e5b1286917
