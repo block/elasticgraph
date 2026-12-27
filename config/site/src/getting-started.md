@@ -14,7 +14,7 @@ By the end of this tutorial, you'll have a working ElasticGraph instance running
 Before you begin, ensure you have the following installed on your system:
 
 - **Docker** and **Docker Compose**
-- **Ruby** (version 3.4.x, 4.0.x, or 4.1.x)
+- **Ruby** (version 3.4.x or 4.x)
 - **Git**
 
 Confirm these are installed using your terminal:
@@ -28,7 +28,7 @@ git version 2.46.0" %}
 
 {: .alert-note}
 **Note**{: .alert-title}
-You don't need these exact versions (these are just examples). Your Ruby version does need to be 3.4.x, 4.0.x, or 4.1.x, though.
+You don't need these exact versions (these are just examples). Your Ruby version does need to be 3.4.x or 4.x, though.
 
 ## Step 1: Bootstrap a new ElasticGraph Project
 
