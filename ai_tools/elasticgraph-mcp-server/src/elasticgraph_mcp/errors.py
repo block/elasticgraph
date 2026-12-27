@@ -2,24 +2,10 @@
 ElasticGraph error creation functions.
 """
 
-from dataclasses import dataclass
 from typing import Any
 
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 from mcp.types import INTERNAL_ERROR
-
-
-@dataclass
-class CommandError:
-    """Error details for command execution failures."""
-
-    message: str
-    code: int = INTERNAL_ERROR
-    data: dict[str, Any] = None
-
-    def __post_init__(self) -> None:
-        if self.data is None:
-            self.data = {}
 
 
 def create_command_error(
@@ -27,9 +13,9 @@ def create_command_error(
     result: Any | None = None,
     error: Exception | None = None,
     data: dict[str, Any] | None = None,
-) -> McpError:
+) -> MCPError:
     """
-    Create an McpError with command execution details.
+    Create an MCPError with command execution details.
 
     Args:
         message: Human-readable error message
@@ -38,7 +24,7 @@ def create_command_error(
         data: Optional additional error data
 
     Returns:
-        McpError instance with error details
+        MCPError instance with error details
     """
     error_data = data or {}
 
@@ -65,32 +51,24 @@ def create_command_error(
             }
         )
 
-    return McpError(
-        CommandError(
-            message=message,
-            code=INTERNAL_ERROR,
-            data=error_data,
-        )
-    )
+    return MCPError(code=INTERNAL_ERROR, message=message, data=error_data)
 
 
-def create_not_in_project_error(details: str | None = None) -> McpError:
+def create_not_in_project_error(details: str | None = None) -> MCPError:
     """
-    Create an McpError indicating not in an ElasticGraph project directory.
+    Create an MCPError indicating not in an ElasticGraph project directory.
 
     Args:
         details: Optional additional error details
 
     Returns:
-        McpError instance with project directory error details
+        MCPError instance with project directory error details
     """
-    return McpError(
-        CommandError(
-            message="No Gemfile found in current directory",
-            code=INTERNAL_ERROR,
-            data={
-                "hint": "cd into the ElasticGraph project directory",
-                "details": details or "Not in an ElasticGraph project directory",
-            },
-        )
+    return MCPError(
+        code=INTERNAL_ERROR,
+        message="No Gemfile found in current directory",
+        data={
+            "hint": "cd into the ElasticGraph project directory",
+            "details": details or "Not in an ElasticGraph project directory",
+        },
     )

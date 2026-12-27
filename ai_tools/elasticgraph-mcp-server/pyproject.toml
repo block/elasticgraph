@@ -3,7 +3,7 @@
 
 [project]
 name = "elasticgraph-mcp-server"
-version = "0.1.2"
+version = "0.2.0"
 description = "MCP Server for ElasticGraph to allow Goose, Cursor, etc. to create and manage your ElasticGraph project."
 readme = "README.md"
 requires-python = "~=3.13"
@@ -19,7 +19,7 @@ classifiers = [
 ]
 dependencies = [
     "httpx~=0.29.0",
-    "mcp[cli]~=1.28",
+    "mcp[cli]~=2.4",
     "packaging~=26.4",
 ]
 
