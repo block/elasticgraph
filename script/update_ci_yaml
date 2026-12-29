@@ -106,7 +106,7 @@ module ElasticGraph
       # Override run_datastore_specs entries with non-primary datastores
       versions = non_primary_datastore_versions
       idx = 0
-      content.gsub(/(?<=build_part: "run_datastore_specs"\n            ruby: "4.0"\n            datastore: ")[^"]+(?=")/) do
+      content.gsub(/(?<=build_part: "run_datastore_specs"\n            ruby: "4.1"\n            datastore: ")[^"]+(?=")/) do
         version = versions[idx]
         idx += 1
         version

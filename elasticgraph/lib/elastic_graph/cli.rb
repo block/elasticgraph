@@ -104,7 +104,7 @@ module ElasticGraph
     end
 
     def ruby_major_minor
-      "4.0"
+      "4.1"
     end
   end
 
