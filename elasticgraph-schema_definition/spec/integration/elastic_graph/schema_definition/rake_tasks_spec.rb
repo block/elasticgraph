@@ -137,14 +137,6 @@ module ElasticGraph
         end
 
         it "allows the derived GraphQL type name formats to be customized" do
-          # Disable documentation comment wrapping that the GraphQL gem does when formatting an SDL string.
-          # We need to disable it because the customized derived type formats used below change the length
-          # of comment lines and cause the documentation to wrap at different points, making it hard to
-          # compare SDL strings below.
-          allow(::GraphQL::Language::BlockString).to receive(:break_line) do |line, length, &block|
-            block.call(line)
-          end
-
           write_elastic_graph_schema_def_code
           run_rake("schema_artifacts:dump")
 
