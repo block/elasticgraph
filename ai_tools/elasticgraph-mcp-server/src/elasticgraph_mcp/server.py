@@ -4,9 +4,10 @@ ElasticGraph MCP Server
 
 import json
 import subprocess
+from importlib.metadata import version
 
-from mcp.server.fastmcp import FastMCP
-from mcp.shared.exceptions import McpError
+from mcp.server.mcpserver import MCPServer
+from mcp.shared.exceptions import MCPError
 
 from elasticgraph_mcp.errors import create_command_error
 from elasticgraph_mcp.helpers import (
@@ -39,7 +40,7 @@ For documentation and guides, use the docs://links resource.
 For complete ElasticGraph API reference, use the docs://api resource.
 """.strip()
 
-mcp = FastMCP("elasticgraph_mcp", instructions=instructions)
+mcp = MCPServer("elasticgraph_mcp", version=version("elasticgraph-mcp-server"), instructions=instructions)
 
 
 # Resources
@@ -62,7 +63,7 @@ async def get_api_docs() -> ResponseDict:
             )
 
         return {"contents": [{"uri": "docs://api", "mimeType": "text/plain", "text": docs}]}
-    except McpError:
+    except MCPError:
         raise
     except Exception as e:
         raise create_command_error(
@@ -184,7 +185,7 @@ def get_graphql_schema() -> ResponseDict:
 
         return {"contents": [{"uri": "schema://graphql", "mimeType": "application/graphql", "text": schema_content}]}
 
-    except McpError:
+    except MCPError:
         raise
     except OSError as e:
         raise create_command_error(

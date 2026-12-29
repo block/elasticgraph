@@ -3,7 +3,7 @@
 from typing import Any
 
 import pytest
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 from mcp.types import INTERNAL_ERROR
 
 from elasticgraph_mcp.errors import create_command_error
@@ -17,10 +17,10 @@ class TestCommandError:
         message = "Test error message"
         error = create_command_error(message)
 
-        assert isinstance(error, McpError)
-        assert error.error.message == message
-        assert error.error.code == INTERNAL_ERROR
-        assert error.error.data == {}
+        assert isinstance(error, MCPError)
+        assert error.message == message
+        assert error.code == INTERNAL_ERROR
+        assert error.data == {}
 
     def test_with_result(self) -> None:
         """Test creating a command error with command result data."""
@@ -33,10 +33,10 @@ class TestCommandError:
 
         error = create_command_error(message, result=result)
 
-        assert error.error.message == message
-        assert error.error.data["stdout"] == result["stdout"]
-        assert error.error.data["stderr"] == result["stderr"]
-        assert error.error.data["exit_code"] == result["exit_code"]
+        assert error.message == message
+        assert error.data["stdout"] == result["stdout"]
+        assert error.data["stderr"] == result["stderr"]
+        assert error.data["exit_code"] == result["exit_code"]
 
     def test_with_exception(self) -> None:
         """Test creating a command error with an exception."""
@@ -45,9 +45,9 @@ class TestCommandError:
 
         error = create_command_error(message, error=exception)
 
-        assert error.error.message == message
-        assert error.error.data["error"] == str(exception)
-        assert error.error.data["error_type"] == type(exception).__name__
+        assert error.message == message
+        assert error.data["error"] == str(exception)
+        assert error.data["error_type"] == type(exception).__name__
 
     def test_with_both(self) -> None:
         """Test creating a command error with both result and exception."""
@@ -61,14 +61,14 @@ class TestCommandError:
 
         error = create_command_error(message, result=result, error=exception)
 
-        assert error.error.message == message
+        assert error.message == message
         # Check result data
-        assert error.error.data["stdout"] == result["stdout"]
-        assert error.error.data["stderr"] == result["stderr"]
-        assert error.error.data["exit_code"] == result["exit_code"]
+        assert error.data["stdout"] == result["stdout"]
+        assert error.data["stderr"] == result["stderr"]
+        assert error.data["exit_code"] == result["exit_code"]
         # Check exception data
-        assert error.error.data["error"] == str(exception)
-        assert error.error.data["error_type"] == type(exception).__name__
+        assert error.data["error"] == str(exception)
+        assert error.data["error_type"] == type(exception).__name__
 
     def test_with_partial_result(self) -> None:
         """Test creating a command error with partial result data."""
@@ -80,10 +80,10 @@ class TestCommandError:
 
         error = create_command_error(message, result=result)
 
-        assert error.error.message == message
-        assert error.error.data["stderr"] == result["stderr"]
-        assert error.error.data["stdout"] is None
-        assert error.error.data["exit_code"] is None
+        assert error.message == message
+        assert error.data["stderr"] == result["stderr"]
+        assert error.data["stdout"] is None
+        assert error.data["exit_code"] is None
 
     def test_with_none_values(self) -> None:
         """Test creating a command error with None values."""
@@ -96,9 +96,9 @@ class TestCommandError:
 
         error = create_command_error(message, result=result)
 
-        assert error.error.message == message
-        assert all(k in error.error.data for k in ["stdout", "stderr", "exit_code"])
-        assert all(error.error.data[k] is None for k in ["stdout", "stderr", "exit_code"])
+        assert error.message == message
+        assert all(k in error.data for k in ["stdout", "stderr", "exit_code"])
+        assert all(error.data[k] is None for k in ["stdout", "stderr", "exit_code"])
 
     @pytest.mark.parametrize(
         "result,expected_data_present",
@@ -121,13 +121,13 @@ class TestCommandError:
 
         if expected_data_present:
             # When result has data, all command result keys should be present
-            assert all(k in error.error.data for k in ["stdout", "stderr", "exit_code"])
+            assert all(k in error.data for k in ["stdout", "stderr", "exit_code"])
             # Provided values should match
             for key, value in result.items():
-                assert error.error.data[key] == value
+                assert error.data[key] == value
             # Missing values should be None
             for key in set(["stdout", "stderr", "exit_code"]) - set(result.keys()):
-                assert error.error.data[key] is None
+                assert error.data[key] is None
         else:
             # When result is empty, no command result fields should be added
-            assert error.error.data == {}
+            assert error.data == {}

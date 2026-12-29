@@ -5,7 +5,7 @@ from pathlib import Path
 from unittest.mock import AsyncMock, Mock, patch
 
 import pytest
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 
 from elasticgraph_mcp.server import (
     get_api_docs,
@@ -67,14 +67,14 @@ class TestGraphQLSchema:
     def test_get_schema_not_in_project(self, temp_dir: Path) -> None:
         """Test getting schema when not in an ElasticGraph project."""
         os.chdir(temp_dir)
-        with pytest.raises(McpError) as exc_info:
+        with pytest.raises(MCPError) as exc_info:
             get_graphql_schema()
         assert "No Gemfile found" in str(exc_info.value)
 
     def test_get_schema_file_not_found(self, mock_elasticgraph_project: Path) -> None:
         """Test getting schema when schema file doesn't exist."""
         os.chdir(mock_elasticgraph_project)
-        with pytest.raises(McpError) as exc_info:
+        with pytest.raises(MCPError) as exc_info:
             get_graphql_schema()
         assert "schema.graphql not found" in str(exc_info.value)
 
@@ -84,7 +84,7 @@ class TestGraphQLSchema:
         # Make schema file unreadable
         mock_schema_file.chmod(0o000)
 
-        with pytest.raises(McpError) as exc_info:
+        with pytest.raises(MCPError) as exc_info:
             get_graphql_schema()
         assert "Failed to read schema.graphql" in str(exc_info.value)
 
@@ -132,7 +132,7 @@ class TestApiDocs:
             return None
 
         with patch("elasticgraph_mcp.server.fetch_api_docs", side_effect=mock_fetch):
-            with pytest.raises(McpError) as exc_info:
+            with pytest.raises(MCPError) as exc_info:
                 await get_api_docs()
 
             error_str = str(exc_info.value)

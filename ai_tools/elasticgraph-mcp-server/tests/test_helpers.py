@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 import pytest
-from mcp.shared.exceptions import McpError
+from mcp.shared.exceptions import MCPError
 
 from elasticgraph_mcp.helpers import (
     COMMON_SCHEMA_PATHS,
@@ -27,7 +27,7 @@ class TestGraphQLSchema:
         """Test error when schema file is not found."""
         os.chdir(mock_elasticgraph_project)
 
-        with pytest.raises(McpError) as exc_info:
+        with pytest.raises(MCPError) as exc_info:
             find_graphql_schema()
 
         assert GRAPHQL_SCHEMA_FILENAME in str(exc_info.value)
@@ -37,7 +37,7 @@ class TestGraphQLSchema:
         """Test error when not in an ElasticGraph project."""
         os.chdir(temp_dir)
 
-        with pytest.raises(McpError) as exc_info:
+        with pytest.raises(MCPError) as exc_info:
             find_graphql_schema()
 
         assert "No Gemfile found" in str(exc_info.value)
