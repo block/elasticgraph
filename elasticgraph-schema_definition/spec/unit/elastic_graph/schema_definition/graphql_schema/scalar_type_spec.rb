@@ -64,7 +64,7 @@ module ElasticGraph
 
         it "allows additional directives to be defined on the scalar" do
           result = define_schema do |schema|
-            schema.raw_sdl "directive @meta(since_date: String = null, author: String = null) on SCALAR"
+            schema.raw_sdl "directive @meta(since_date: String = null, author: String = null) repeatable on SCALAR"
 
             schema.scalar_type "BigInt" do |t|
               t.mapping type: "long"
