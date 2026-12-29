@@ -50,13 +50,14 @@ module ElasticGraph
 
           attributes =
             if field.type.relay_connection?
+              relay_connection_nodes = relay_connection_nodes_from(lookahead)
               highlights = lookahead
                 .selection(@schema.element_names.edges)
                 .selection(@schema.element_names.highlights)
 
               {
-                individual_docs_needed: pagination_fields_need_individual_docs?(lookahead) || relay_connection_node_from(lookahead).selected?,
-                requested_fields: requested_fields_under(relay_connection_node_from(lookahead), index_field_paths),
+                individual_docs_needed: pagination_fields_need_individual_docs?(lookahead) || relay_connection_nodes.any?,
+                requested_fields: relay_connection_nodes.flat_map { |node| requested_fields_under(node, index_field_paths) }.uniq,
                 request_all_highlights: requesting_all_highlights?(lookahead),
                 requested_highlights: requested_fields_under(highlights, index_field_paths)
               }
@@ -134,13 +135,11 @@ module ElasticGraph
           lookahead.selection(@schema.element_names.page_info).selections.any?
         end
 
-        def relay_connection_node_from(lookahead)
-          node = lookahead.selection(@schema.element_names.nodes)
-          return node if node.selected?
-
-          lookahead
-            .selection(@schema.element_names.edges)
-            .selection(@schema.element_names.node)
+        def relay_connection_nodes_from(lookahead)
+          [
+            lookahead.selection(@schema.element_names.nodes),
+            lookahead.selection(@schema.element_names.edges).selection(@schema.element_names.node)
+          ].select(&:selected?)
         end
 
         # total_hits_count is needed when the connection explicitly specifies `total_edge_count` to

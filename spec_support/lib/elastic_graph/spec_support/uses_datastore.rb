@@ -220,6 +220,14 @@ RSpec.shared_context "datastore support", :capture_logs do
     end
   end
 
+  def performed_search_bodies(cluster_name)
+    datastore_msearch_requests(cluster_name).flat_map do |req|
+      req.body.split("\n").each_slice(2).map do |_header_line, body_line|
+        JSON.parse(body_line)
+      end
+    end
+  end
+
   def index_search_expressions_from_queries(cluster_name)
     performed_search_metadata(cluster_name).map do |headers|
       headers.fetch("index")

@@ -503,6 +503,34 @@ module ElasticGraph
         end
       end
 
+      it "compiles `terms.missing` to `NaN` for `Float` fields with zero sibling missing aggregations" do
+        index_into(
+          graphql,
+          build(:component, id: "c1", position: {x: 1.5, y: 2.0}),
+          build(:component, id: "c2", position: nil)
+        )
+
+        placeholder = graphql.schema.type_named("Float").grouping_missing_value_placeholder
+        expect(placeholder).to eq(MISSING_NUMERIC_PLACEHOLDER)
+
+        float_agg = sub_aggregation_query_of(
+          name: "position.x",
+          groupings: [field_term_grouping_of("position", "x", missing_value_placeholder: placeholder)],
+          needs_doc_count: true
+        )
+
+        results = search_datastore(aggregations: [float_agg], index_def_name: "components")
+        buckets = results.aggregations.dig("position.x", "buckets")
+        expect(buckets).to contain_exactly(
+          {"key" => 1.5, "doc_count" => 1},
+          {"key" => "NaN", "doc_count" => 1}
+        )
+
+        terms_clause = performed_search_bodies("main").last.dig("aggs", "position.x", "terms")
+        expect(terms_clause).to include("field" => "position.x", "missing" => MISSING_NUMERIC_PLACEHOLDER)
+        expect_last_query_to_use_missing_aggregations_on([])
+      end
+
       def geo_tile_keys_at(zoom_level)
         aggregations = aggregation_query_of(groupings: [geo_tile_grouping_of("geo_location", zoom_level: zoom_level)], needs_doc_count: true)
         search_datastore_aggregations(aggregations, index_def_name: "addresses").map { |bucket| bucket.dig("key", "geo_location.as_geo_tile") }

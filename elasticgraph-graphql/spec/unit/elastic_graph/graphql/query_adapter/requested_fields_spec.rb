@@ -171,6 +171,30 @@ module ElasticGraph
           expect(query.request_all_highlights).to be false
         end
 
+        it "requests the union of fields when both `nodes` and `edges.node` select disjoint fields" do
+          widget_query = datastore_query_for(:Query, :widgets, <<~QUERY)
+            query { widgets { nodes { name } edges { node { amount_cents } } } }
+          QUERY
+
+          expect(widget_query.requested_fields).to contain_exactly("name", "amount_cents")
+          expect(widget_query.individual_docs_needed).to be true
+          expect(widget_query.total_document_count_needed).to be false
+          expect(widget_query.requested_highlights).to be_empty
+          expect(widget_query.request_all_highlights).to be false
+
+          part_query = datastore_query_for(:Query, :parts, <<~QUERY)
+            query {
+              parts {
+                nodes { ... on MechanicalPart { name } }
+                edges { node { ... on ElectricalPart { voltage } } }
+              }
+            }
+          QUERY
+
+          expect(part_query.requested_fields).to contain_exactly("__typename", "name", "voltage")
+          expect(part_query.individual_docs_needed).to be true
+        end
+
         it "does not request the fields under `edges.node` for an aggregations query" do
           query = datastore_query_for(:Query, :widget_aggregations, <<~QUERY)
             query {
