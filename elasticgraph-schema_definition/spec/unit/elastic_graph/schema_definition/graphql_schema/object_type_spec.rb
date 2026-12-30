@@ -264,7 +264,7 @@ module ElasticGraph
 
           it "can be added to the type with arguments" do
             result = define_schema do |schema|
-              schema.raw_sdl "directive @foo(size: Int) on OBJECT"
+              schema.raw_sdl "directive @foo(size: Int) repeatable on OBJECT"
               schema.raw_sdl "directive @bar(color: String) on OBJECT"
 
               schema.object_type "WidgetOptions" do |t|
@@ -306,7 +306,7 @@ module ElasticGraph
 
           it "can be added to fields, with directive arguments" do
             result = define_schema do |schema|
-              schema.raw_sdl "directive @foo(size: Int) on FIELD_DEFINITION"
+              schema.raw_sdl "directive @foo(size: Int) repeatable on FIELD_DEFINITION"
               schema.raw_sdl "directive @bar(color: String) on FIELD_DEFINITION"
 
               schema.object_type "WidgetOptions" do |t|

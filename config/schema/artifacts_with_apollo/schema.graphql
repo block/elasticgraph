@@ -209,8 +209,7 @@ input AddressFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `AddressFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `AddressFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -335,8 +334,7 @@ input AddressTimestampsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `AddressTimestampsFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `AddressTimestampsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -405,8 +403,7 @@ input AffiliationsFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `AffiliationsFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `AffiliationsFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -462,8 +459,7 @@ input AffiliationsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `AffiliationsFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `AffiliationsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -509,9 +505,7 @@ type AffiliationsGroupedBy {
   """
   The `sponsorships_object` field value for this group.
 
-  Note: `sponsorships_object` is a collection field, but selecting this field
-  will group on individual values of the selected subfields of
-  `sponsorships_object`.
+  Note: `sponsorships_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `sponsorships_object`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `sponsorships_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `sponsorships_object` multiple times for a single document, that document will only be included in the group
@@ -582,8 +576,7 @@ input BooleanFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `BooleanFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `BooleanFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -628,8 +621,7 @@ input BooleanListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `BooleanListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `BooleanListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -666,8 +658,7 @@ input BooleanListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `BooleanListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `BooleanListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -747,8 +738,7 @@ input CoachFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `CoachFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `CoachFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -839,8 +829,7 @@ input CoachListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `CoachListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `CoachListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -895,8 +884,7 @@ input ColorFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ColorFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `ColorFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -947,8 +935,7 @@ input ColorListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ColorListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `ColorListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -985,8 +972,7 @@ input ColorListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ColorListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `ColorListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -1473,8 +1459,7 @@ input ComponentFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ComponentFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `ComponentFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2025,8 +2010,7 @@ input CurrencyDetailsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `CurrencyDetailsFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `CurrencyDetailsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2120,8 +2104,7 @@ type DateAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -2137,8 +2120,7 @@ type DateAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): Date
@@ -2170,8 +2152,7 @@ input DateFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `DateFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2245,8 +2226,7 @@ type DateGroupedBy @shareable {
     """
     Amount of offset (positive or negative) to shift the `Date` boundaries of each grouping bucket.
 
-    For example, when grouping by `WEEK`, you can shift by 1 day to change what
-    day-of-week weeks are considered to start on.
+    For example, when grouping by `WEEK`, you can shift by 1 day to change what day-of-week weeks are considered to start on.
     """
     offset: DateGroupingOffsetInput
 
@@ -2329,8 +2309,7 @@ input DateListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `DateListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2395,8 +2374,7 @@ input DateListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `DateListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2453,8 +2431,7 @@ type DateTimeAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -2470,8 +2447,7 @@ type DateTimeAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): DateTime
@@ -2503,8 +2479,7 @@ input DateTimeFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateTimeFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `DateTimeFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2585,8 +2560,7 @@ type DateTimeGroupedBy @shareable {
     """
     Amount of offset (positive or negative) to shift the `Date` boundaries of each grouping bucket.
 
-    For example, when grouping by `WEEK`, you can shift by 1 day to change what
-    day-of-week weeks are considered to start on.
+    For example, when grouping by `WEEK`, you can shift by 1 day to change what day-of-week weeks are considered to start on.
     """
     offset: DateGroupingOffsetInput
 
@@ -2608,8 +2582,7 @@ type DateTimeGroupedBy @shareable {
     """
     Amount of offset (positive or negative) to shift the `DateTime` boundaries of each grouping bucket.
 
-    For example, when grouping by `WEEK`, you can shift by 1 day to change what
-    day-of-week weeks are considered to start on.
+    For example, when grouping by `WEEK`, you can shift by 1 day to change what day-of-week weeks are considered to start on.
     """
     offset: DateTimeGroupingOffsetInput
 
@@ -2740,8 +2713,7 @@ input DateTimeListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateTimeListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `DateTimeListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -2813,8 +2785,7 @@ input DateTimeListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DateTimeListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `DateTimeListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -3132,8 +3103,7 @@ type DistributionChannelAggregationConnection {
 
 """
 Represents a specific `DistributionChannelAggregation` in the context of a `DistributionChannelAggregationConnection`,
-providing access to both the `DistributionChannelAggregation` and query-specific
-information such as the pagination `Cursor`.
+providing access to both the `DistributionChannelAggregation` and query-specific information such as the pagination `Cursor`.
 
 See the [Relay GraphQL Cursor Connections
 Specification](https://relay.dev/graphql/connections.htm#sec-Edge-Types) for more info.
@@ -3234,8 +3204,7 @@ input DistributionChannelFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `DistributionChannelFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `DistributionChannelFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -3611,8 +3580,7 @@ input ElectricalPartFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ElectricalPartFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `ElectricalPartFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -3776,8 +3744,7 @@ type FloatAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -3793,8 +3760,7 @@ type FloatAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): Float
@@ -3838,8 +3804,7 @@ input FloatFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `FloatFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `FloatFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -3938,8 +3903,7 @@ input GeneralManagerFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `GeneralManagerFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `GeneralManagerFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4071,8 +4035,7 @@ input GeoLocationFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `GeoLocationFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `GeoLocationFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4110,9 +4073,7 @@ Offers geographic grouping representations for a location.
 """
 type GeoLocationGroupedBy @shareable {
   """
-  Groups locations into Web Mercator [XYZ
-  tiles](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames). Missing
-  locations produce a `null` tile.
+  Groups locations into Web Mercator [XYZ tiles](https://wiki.openstreetmap.org/wiki/Slippy_map_tilenames). Missing locations produce a `null` tile.
   Points beyond ±85.0511° latitude are grouped into the northernmost or southernmost row,
   so a point can be outside the bounds of the tile it is grouped into.
   Boundary points are assigned to the tile to the east or south, subject to datastore coordinate encoding.
@@ -4137,8 +4098,7 @@ input GeoLocationListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `GeoLocationListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `GeoLocationListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4173,8 +4133,7 @@ input GeoLocationListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `GeoLocationListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `GeoLocationListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4315,8 +4274,7 @@ input IDFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IDFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `IDFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4361,8 +4319,7 @@ input IDListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IDListElementFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `IDListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4399,8 +4356,7 @@ input IDListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IDListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `IDListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4455,8 +4411,7 @@ type IntAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -4472,8 +4427,7 @@ type IntAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): Float
@@ -4523,8 +4477,7 @@ input IntFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IntFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `IntFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4597,8 +4550,7 @@ input IntListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IntListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `IntListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4663,8 +4615,7 @@ input IntListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `IntListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `IntListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -4869,8 +4820,7 @@ input InventorFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `InventorFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `InventorFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5056,8 +5006,7 @@ type JsonSafeLongAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -5073,8 +5022,7 @@ type JsonSafeLongAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): Float
@@ -5124,8 +5072,7 @@ input JsonSafeLongFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `JsonSafeLongFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `JsonSafeLongFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5198,8 +5145,7 @@ input JsonSafeLongListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `JsonSafeLongListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `JsonSafeLongListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5264,8 +5210,7 @@ input JsonSafeLongListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `JsonSafeLongListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `JsonSafeLongListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5323,8 +5268,7 @@ type LocalTimeAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -5340,8 +5284,7 @@ type LocalTimeAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): LocalTime
@@ -5373,8 +5316,7 @@ input LocalTimeFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `LocalTimeFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `LocalTimeFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5527,8 +5469,7 @@ type LongStringAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -5566,8 +5507,7 @@ type LongStringAggregatedValues @shareable {
   """
   approximate_percentile(
     """
-    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100`
-    for the max, `50` for the median, `99` for the 99th percentile).
+    The percentile to compute, from `0` to `100` (e.g. `0` for the min, `100` for the max, `50` for the median, `99` for the 99th percentile).
     """
     percentile: Float!
   ): Float
@@ -5625,8 +5565,7 @@ input LongStringFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `LongStringFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `LongStringFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -5950,8 +5889,7 @@ input ManufacturerFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `ManufacturerFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `ManufacturerFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -6209,8 +6147,7 @@ input MaterialFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `MaterialFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `MaterialFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -6510,8 +6447,7 @@ input MechanicalPartFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `MechanicalPartFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `MechanicalPartFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -6681,8 +6617,7 @@ input MoneyFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `MoneyFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `MoneyFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -6738,8 +6673,7 @@ input MoneyFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `MoneyFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `MoneyFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -6813,8 +6747,7 @@ input MoneyListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `MoneyListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `MoneyListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -7217,8 +7150,7 @@ input NamedEntityFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `NamedEntityFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `NamedEntityFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -7635,8 +7567,7 @@ type NamedEntityGroupedBy {
   """
   The `fees` field value for this group.
 
-  Note: `fees` is a collection field, but selecting this field will group on
-  individual values of the selected subfields of `fees`.
+  Note: `fees` is a collection field, but selecting this field will group on individual values of the selected subfields of `fees`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `fees`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `fees` multiple times for a single document, that document will only be included in the group
@@ -7729,8 +7660,7 @@ type NamedEntityGroupedBy {
   """
   The individual value from `release_timestamps` for this group.
 
-  Note: `release_timestamps` is a collection field, but selecting this field
-  will group on individual values of `release_timestamps`.
+  Note: `release_timestamps` is a collection field, but selecting this field will group on individual values of `release_timestamps`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `release_timestamps`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `release_timestamps` multiple times for a single document, that document will only be included in the group
@@ -8649,8 +8579,7 @@ input NamedInventorFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `NamedInventorFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `NamedInventorFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -8800,8 +8729,7 @@ type NonNumericAggregatedValues @shareable {
   """
   An approximation of the number of unique values for this field within this grouping.
 
-  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in
-  Practice](https://research.google.com/pubs/archive/40671.pdf)
+  The approximation uses the HyperLogLog++ algorithm from the [HyperLogLog in Practice](https://research.google.com/pubs/archive/40671.pdf)
   paper. The accuracy of the returned value varies based on the specific dataset, but
   it usually differs from the true distinct value count by less than 7%.
   """
@@ -9015,8 +8943,7 @@ input PartFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PartFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `PartFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9212,8 +9139,7 @@ input PersonFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PersonFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PersonFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9458,8 +9384,7 @@ input PhysicalStoreFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PhysicalStoreFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PhysicalStoreFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9600,8 +9525,7 @@ input PlayerFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9678,8 +9602,7 @@ input PlayerFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9749,8 +9672,7 @@ type PlayerGroupedBy {
   """
   The `seasons_object` field value for this group.
 
-  Note: `seasons_object` is a collection field, but selecting this field will
-  group on individual values of the selected subfields of `seasons_object`.
+  Note: `seasons_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `seasons_object`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `seasons_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `seasons_object` multiple times for a single document, that document will only be included in the group
@@ -9799,8 +9721,7 @@ input PlayerListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9915,8 +9836,7 @@ input PlayerSeasonFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerSeasonFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerSeasonFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -9979,8 +9899,7 @@ input PlayerSeasonFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerSeasonFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerSeasonFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -10061,8 +9980,7 @@ input PlayerSeasonListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PlayerSeasonListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `PlayerSeasonListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -10131,8 +10049,7 @@ input PositionFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `PositionFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `PositionFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -10203,8 +10120,7 @@ type Query {
   > Each entry in the `representations` list  must be validated with the following rules:
   >
   > - A representation must include a `__typename` string field.
-  > - A representation must contain all fields included in the fieldset of a
-  `@key` directive applied to the corresponding entity definition.
+  > - A representation must contain all fields included in the fieldset of a `@key` directive applied to the corresponding entity definition.
   >
   > For details, see [Resolving entity fields with `Query._entities`](https://www.apollographql.com/docs/federation/subgraph-spec/#resolving-entity-fields-with-query_entities).
 
@@ -12474,8 +12390,7 @@ input RetailFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `RetailFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `RetailFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12623,8 +12538,7 @@ input SeasonResultFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SeasonResultFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `SeasonResultFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12675,8 +12589,7 @@ input SeasonResultListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SeasonResultListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `SeasonResultListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12713,8 +12626,7 @@ input SeasonResultListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SeasonResultListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `SeasonResultListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12769,8 +12681,7 @@ input SizeFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SizeFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `SizeFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12821,8 +12732,7 @@ input SizeListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SizeListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `SizeListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12859,8 +12769,7 @@ input SizeListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SizeListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `SizeListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -12914,8 +12823,7 @@ type Sponsor @key(fields: "id") {
     after: Cursor
 
     """
-    Used to backward-paginate through the
-    `affiliated_team_from_nested_aggregations`. When provided, the previous page before the
+    Used to backward-paginate through the `affiliated_team_from_nested_aggregations`. When provided, the previous page before the
     provided cursor will be returned.
 
     See the [Relay GraphQL Cursor Connections
@@ -12929,8 +12837,7 @@ type Sponsor @key(fields: "id") {
     filter: TeamFilterInput
 
     """
-    Used in conjunction with the `after` argument to forward-paginate through
-    the `affiliated_team_from_nested_aggregations`.
+    Used in conjunction with the `after` argument to forward-paginate through the `affiliated_team_from_nested_aggregations`.
     When provided, limits the number of returned results to the first `n` after the provided
     `after` cursor (or from the start of the `affiliated_team_from_nested_aggregations`, if no `after` cursor is provided).
 
@@ -12940,8 +12847,7 @@ type Sponsor @key(fields: "id") {
     first: Int
 
     """
-    Used in conjunction with the `before` argument to backward-paginate through
-    the `affiliated_team_from_nested_aggregations`.
+    Used in conjunction with the `before` argument to backward-paginate through the `affiliated_team_from_nested_aggregations`.
     When provided, limits the number of returned results to the last `n` before the provided
     `before` cursor (or from the end of the `affiliated_team_from_nested_aggregations`, if no `before` cursor is provided).
 
@@ -12965,8 +12871,7 @@ type Sponsor @key(fields: "id") {
     after: Cursor
 
     """
-    Used to backward-paginate through the
-    `affiliated_team_from_object_aggregations`. When provided, the previous page before the
+    Used to backward-paginate through the `affiliated_team_from_object_aggregations`. When provided, the previous page before the
     provided cursor will be returned.
 
     See the [Relay GraphQL Cursor Connections
@@ -12980,8 +12885,7 @@ type Sponsor @key(fields: "id") {
     filter: TeamFilterInput
 
     """
-    Used in conjunction with the `after` argument to forward-paginate through
-    the `affiliated_team_from_object_aggregations`.
+    Used in conjunction with the `after` argument to forward-paginate through the `affiliated_team_from_object_aggregations`.
     When provided, limits the number of returned results to the first `n` after the provided
     `after` cursor (or from the start of the `affiliated_team_from_object_aggregations`, if no `after` cursor is provided).
 
@@ -12991,8 +12895,7 @@ type Sponsor @key(fields: "id") {
     first: Int
 
     """
-    Used in conjunction with the `before` argument to backward-paginate through
-    the `affiliated_team_from_object_aggregations`.
+    Used in conjunction with the `before` argument to backward-paginate through the `affiliated_team_from_object_aggregations`.
     When provided, limits the number of returned results to the last `n` before the provided
     `before` cursor (or from the end of the `affiliated_team_from_object_aggregations`, if no `before` cursor is provided).
 
@@ -13249,8 +13152,7 @@ input SponsorFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SponsorFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `SponsorFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -13372,8 +13274,7 @@ input SponsorshipFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SponsorshipFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `SponsorshipFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -13429,8 +13330,7 @@ input SponsorshipFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SponsorshipFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `SponsorshipFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -13514,8 +13414,7 @@ input SponsorshipListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `SponsorshipListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `SponsorshipListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -13583,8 +13482,7 @@ input StaffFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `StaffFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `StaffFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -13825,8 +13723,7 @@ input StoreFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `StoreFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `StoreFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -14027,8 +13924,7 @@ input StringFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `StringFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `StringFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -14087,8 +13983,7 @@ input StringListElementFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `StringListElementFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `StringListElementFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -14139,8 +14034,7 @@ input StringListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `StringListFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `StringListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -14770,8 +14664,7 @@ input TeamDetailsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamDetailsFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `TeamDetailsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -14870,8 +14763,7 @@ input TeamFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `TeamFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -15046,9 +14938,7 @@ type TeamGroupedBy {
   """
   The `current_players_object` field value for this group.
 
-  Note: `current_players_object` is a collection field, but selecting this field
-  will group on individual values of the selected subfields of
-  `current_players_object`.
+  Note: `current_players_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `current_players_object`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `current_players_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `current_players_object` multiple times for a single document, that document will only be included in the group
@@ -15064,14 +14954,10 @@ type TeamGroupedBy {
   """
   The `forbes_valuation_moneys_object` field value for this group.
 
-  Note: `forbes_valuation_moneys_object` is a collection field, but selecting
-  this field will group on individual values of the selected subfields of
-  `forbes_valuation_moneys_object`.
-  That means that a document may be grouped into multiple aggregation groupings
-  (i.e. when its `forbes_valuation_moneys_object`
+  Note: `forbes_valuation_moneys_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `forbes_valuation_moneys_object`.
+  That means that a document may be grouped into multiple aggregation groupings (i.e. when its `forbes_valuation_moneys_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
-  up in `forbes_valuation_moneys_object` multiple times for a single document,
-  that document will only be included in the group
+  up in `forbes_valuation_moneys_object` multiple times for a single document, that document will only be included in the group
   once.
   """
   forbes_valuation_moneys_object: MoneyGroupedBy
@@ -15089,8 +14975,7 @@ type TeamGroupedBy {
   """
   The `seasons_object` field value for this group.
 
-  Note: `seasons_object` is a collection field, but selecting this field will
-  group on individual values of the selected subfields of `seasons_object`.
+  Note: `seasons_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `seasons_object`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `seasons_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `seasons_object` multiple times for a single document, that document will only be included in the group
@@ -15240,8 +15125,7 @@ input TeamNestedFieldsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamNestedFieldsFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `TeamNestedFieldsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -15541,8 +15425,7 @@ input TeamRecordFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamRecordFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `TeamRecordFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -15612,8 +15495,7 @@ input TeamRecordFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamRecordFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `TeamRecordFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -15772,8 +15654,7 @@ input TeamSeasonFieldsListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamSeasonFieldsListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `TeamSeasonFieldsListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -15885,8 +15766,7 @@ input TeamSeasonFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamSeasonFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `TeamSeasonFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -16011,8 +15891,7 @@ type TeamSeasonGroupedBy {
   """
   The `players_object` field value for this group.
 
-  Note: `players_object` is a collection field, but selecting this field will
-  group on individual values of the selected subfields of `players_object`.
+  Note: `players_object` is a collection field, but selecting this field will group on individual values of the selected subfields of `players_object`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `players_object`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `players_object` multiple times for a single document, that document will only be included in the group
@@ -16097,8 +15976,7 @@ input TeamSeasonListFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TeamSeasonListFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `TeamSeasonListFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -16268,8 +16146,7 @@ type TeamSponsorshipSubAggregationConnection {
 }
 
 """
-Return type representing a bucket of `PlayerSeason` objects for a
-sub-aggregation within each `TeamTeamSeasonPlayerSubAggregation`.
+Return type representing a bucket of `PlayerSeason` objects for a sub-aggregation within each `TeamTeamSeasonPlayerSubAggregation`.
 """
 type TeamTeamSeasonPlayerPlayerSeasonSubAggregation {
   """
@@ -16304,8 +16181,7 @@ type TeamTeamSeasonPlayerPlayerSeasonSubAggregationConnection {
 }
 
 """
-Return type representing a bucket of `PlayerSeason` objects for a
-sub-aggregation within each `TeamTeamSeasonSubAggregation`.
+Return type representing a bucket of `PlayerSeason` objects for a sub-aggregation within each `TeamTeamSeasonSubAggregation`.
 """
 type TeamTeamSeasonPlayerSeasonSubAggregation {
   """
@@ -16340,8 +16216,7 @@ type TeamTeamSeasonPlayerSeasonSubAggregationConnection {
 }
 
 """
-Return type representing a bucket of `Sponsorship` objects for a sub-aggregation
-within each `TeamTeamSeasonPlayerSubAggregation`.
+Return type representing a bucket of `Sponsorship` objects for a sub-aggregation within each `TeamTeamSeasonPlayerSubAggregation`.
 """
 type TeamTeamSeasonPlayerSponsorshipSubAggregation {
   """
@@ -16615,8 +16490,7 @@ input TextFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `TextFilterInput` input because of collisions between
-  key names. For example, if you want to AND multiple
+  be provided on a single `TextFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -16670,8 +16544,7 @@ input TextFilterInput {
 """
 An [IANA time zone identifier](https://www.iana.org/time-zones), such as `America/Los_Angeles` or `UTC`.
 
-For a full list of valid identifiers, see the [wikipedia
-article](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List).
+For a full list of valid identifiers, see the [wikipedia article](https://en.wikipedia.org/wiki/List_of_tz_database_time_zones#List).
 """
 scalar TimeZone
 
@@ -16698,8 +16571,7 @@ input UntypedFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `UntypedFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `UntypedFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -16900,8 +16772,7 @@ input WholesaleFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WholesaleFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `WholesaleFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -17615,8 +17486,7 @@ input WidgetCurrencyFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetCurrencyFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetCurrencyFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -17845,8 +17715,7 @@ input WidgetCurrencyNestedFieldsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetCurrencyNestedFieldsFilterInput` input because
-  of collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetCurrencyNestedFieldsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -18023,8 +17892,7 @@ input WidgetFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -18361,8 +18229,7 @@ type WidgetGroupedBy {
   """
   The `fees` field value for this group.
 
-  Note: `fees` is a collection field, but selecting this field will group on
-  individual values of the selected subfields of `fees`.
+  Note: `fees` is a collection field, but selecting this field will group on individual values of the selected subfields of `fees`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `fees`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `fees` multiple times for a single document, that document will only be included in the group
@@ -18429,8 +18296,7 @@ type WidgetGroupedBy {
   """
   The individual value from `release_timestamps` for this group.
 
-  Note: `release_timestamps` is a collection field, but selecting this field
-  will group on individual values of `release_timestamps`.
+  Note: `release_timestamps` is a collection field, but selecting this field will group on individual values of `release_timestamps`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `release_timestamps`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `release_timestamps` multiple times for a single document, that document will only be included in the group
@@ -18610,8 +18476,7 @@ input WidgetInternalDetailsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetInternalDetailsFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetInternalDetailsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -18693,8 +18558,7 @@ input WidgetOptionSetsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetOptionSetsFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetOptionSetsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -18790,8 +18654,7 @@ input WidgetOptionsFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetOptionsFilterInput` input because of collisions
-  between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetOptionsFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -19220,8 +19083,7 @@ input WidgetOrAddressFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetOrAddressFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetOrAddressFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -19579,8 +19441,7 @@ type WidgetOrAddressGroupedBy {
   """
   The `fees` field value for this group.
 
-  Note: `fees` is a collection field, but selecting this field will group on
-  individual values of the selected subfields of `fees`.
+  Note: `fees` is a collection field, but selecting this field will group on individual values of the selected subfields of `fees`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `fees`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `fees` multiple times for a single document, that document will only be included in the group
@@ -19657,8 +19518,7 @@ type WidgetOrAddressGroupedBy {
   """
   The individual value from `release_timestamps` for this group.
 
-  Note: `release_timestamps` is a collection field, but selecting this field
-  will group on individual values of `release_timestamps`.
+  Note: `release_timestamps` is a collection field, but selecting this field will group on individual values of `release_timestamps`.
   That means that a document may be grouped into multiple aggregation groupings (i.e. when its `release_timestamps`
   field has multiple values) leading to some data duplication in the response. However, if a value shows
   up in `release_timestamps` multiple times for a single document, that document will only be included in the group
@@ -20795,8 +20655,7 @@ input WidgetWorkspaceFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WidgetWorkspaceFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WidgetWorkspaceFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -20952,8 +20811,7 @@ input WorkspaceWidgetFilterInput {
   Matches records where all of the provided sub-filters evaluate to true. This works just like an AND operator in SQL.
 
   Note: multiple filters are automatically ANDed together. This is only needed when you have multiple filters that can't
-  be provided on a single `WorkspaceWidgetFilterInput` input because of
-  collisions between key names. For example, if you want to AND multiple
+  be provided on a single `WorkspaceWidgetFilterInput` input because of collisions between key names. For example, if you want to AND multiple
   OR'd sub-filters (the equivalent of (A OR B) AND (C OR D)), you could do all_of: [{any_of: [...]}, {any_of: [...]}].
 
   When `null` or an empty list is passed, matches all documents.
@@ -21063,8 +20921,7 @@ spec](https://www.apollographql.com/docs/federation/subgraph-spec/#type-_service
 > This object type must have an `sdl: String!` field, which returns the SDL of the subgraph schema as a string.
 >
 > - The returned schema string _must_ include all uses of federation-specific directives (`@key`, `@requires`, etc.).
-> - **If supporting Federation 1,** the schema _must not_ include any
-definitions from [Subgraph schema additions](https://www.apollographql.com/docs/federation/subgraph-spec/#subgraph-schema-additions).
+> - **If supporting Federation 1,** the schema _must not_ include any definitions from [Subgraph schema additions](https://www.apollographql.com/docs/federation/subgraph-spec/#subgraph-schema-additions).
 >
 > For details, see [Enhanced introspection with `Query._service`](https://www.apollographql.com/docs/federation/subgraph-spec/#enhanced-introspection-with-query_service).
 
