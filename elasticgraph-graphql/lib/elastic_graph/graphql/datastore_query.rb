@@ -159,28 +159,30 @@ module ElasticGraph
         end
       end
 
-      # Returns an index_definition expression string to use for searches. This string can specify
+      # Returns the `IndexExpression` to use for searches. Its string form can specify
       # multiple indices, use wildcards, etc. For info about what is supported, see:
       # https://www.elastic.co/guide/en/elasticsearch/reference/current/multi-index.html
       def search_index_expression
-        @search_index_expression ||= index_expression.to_s
+        @search_index_expression ||= index_expression_builder.determine_search_index_expression(
+          all_filters,
+          narrowed_search_index_definitions,
+          # When we have aggregations, we must require indices to search. When we search no indices, the datastore does not return
+          # the standard aggregations response structure.
+          require_indices: !aggregations_datastore_body.empty?
+        )
       end
 
-      # When a search hits no shards, a cached concrete index for every targeted rollover template tells
-      # us those templates were configured, even if their indices have since been deleted.
-      def searches_only_configured_rollover_indices?
-        !search_index_expression.empty? && narrowed_search_index_definitions.all? do |index_def|
-          index_def.rollover_index_template? && !index_def.known_related_query_rollover_indices.empty?
-        end
-      end
+      # Explains why the datastore searched no shards for this query, given that the query was sent to the datastore:
+      #
+      # - `:indices_not_configured`: a targeted index definition has no cached rollover indices.
+      # - `:all_indices_excluded`: the filters exclude every cached rollover index, so this is expected.
+      # - `:indices_deleted`: the search should have hit a cached rollover index.
+      def no_shards_searched_reason
+        cached_indices_by_def = narrowed_search_index_definitions.map(&:known_related_query_rollover_indices)
+        return :indices_not_configured if cached_indices_by_def.any?(&:empty?)
 
-      # A time filter can exclude every cached index. In that case zero shards is expected.
-      def excludes_all_cached_rollover_indices?
-        narrowed_search_index_definitions.all? do |index_def|
-          index_def.known_related_query_rollover_indices.all? do |index|
-            index_expression.names_to_exclude.include?(index.index_expression_for_search)
-          end
-        end
+        cached_names = cached_indices_by_def.flatten.map(&:index_expression_for_search)
+        (cached_names - search_index_expression.names_to_exclude.to_a).empty? ? :all_indices_excluded : :indices_deleted
       end
 
       # Returns the name of the datastore cluster as a String where this query should be sent.
@@ -247,9 +249,10 @@ module ElasticGraph
 
       def to_datastore_msearch_header
         @to_datastore_msearch_header ||= {
-          index: search_index_expression,
+          index: search_index_expression.to_s,
           # A cached rollover index may have been deleted. OpenSearch rejects both naming and excluding
-          # such an index without this flag. `allow_no_indices` only covers unmatched patterns. See #589.
+          # such an index without this flag. `allow_no_indices` only covers unmatched patterns.
+          # See https://github.com/block/elasticgraph/issues/589.
           ignore_unavailable: true,
           routing: shard_routing_values&.join(",")
         }.compact
@@ -292,15 +295,6 @@ module ElasticGraph
       end
 
       private
-
-      def index_expression
-        @index_expression ||= index_expression_builder.determine_search_index_expression(
-          all_filters,
-          narrowed_search_index_definitions,
-          # Prefer an index for aggregations so the datastore returns the standard aggregation response.
-          require_indices: !aggregations_datastore_body.empty?
-        )
-      end
 
       def merge_attribute(attribute, other_value)
         value = public_send(attribute)

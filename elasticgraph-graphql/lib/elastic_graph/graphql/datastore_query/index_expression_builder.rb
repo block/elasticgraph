@@ -55,7 +55,7 @@ module ElasticGraph
           end
         end
 
-        # Returns an index_definition expression string to use for searches. This string can specify
+        # Returns the `IndexExpression` to use for searches. Its string form can specify
         # multiple indices, use wildcards, etc. For info about what is supported, see:
         # https://www.elastic.co/guide/en/elasticsearch/reference/current/multi-index.html
         def determine_search_index_expression(filter_hashes, search_index_definitions, require_indices:)
@@ -121,6 +121,11 @@ module ElasticGraph
 
         def self.only(name)
           IndexExpression.new(names_to_include: ::Set.new([name].compact), names_to_exclude: ::Set.new)
+        end
+
+        # Indicates if this expression targets no indices.
+        def empty?
+          names_to_include.empty?
         end
 
         def to_s

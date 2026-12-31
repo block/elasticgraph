@@ -6,20 +6,20 @@ module ElasticGraph
           attr_reader schema: Schema
           attr_reader sub_aggregations: ::Hash[::String, NestedSubAggregation]
           attr_reader parent_queries: ::Array[Query]
-          attr_reader sub_aggs_by_agg_key: ::Hash[::String, untyped]
+          attr_reader sub_aggs_by_agg_key: ::Hash[::String, ::Hash[::String, untyped]]
           attr_reader field_path: ::Array[PathSegment]
 
           def self.new: (
             schema: Schema,
             sub_aggregations: ::Hash[::String, NestedSubAggregation],
             parent_queries: ::Array[Query],
-            sub_aggs_by_agg_key: ::Hash[::String, untyped],
+            sub_aggs_by_agg_key: ::Hash[::String, ::Hash[::String, untyped]],
             field_path: ::Array[PathSegment]
           ) -> instance | (
             Schema,
             ::Hash[::String, NestedSubAggregation],
             ::Array[Query],
-            ::Hash[::String, untyped],
+            ::Hash[::String, ::Hash[::String, untyped]],
             ::Array[PathSegment]
           ) -> instance
 
@@ -27,7 +27,7 @@ module ElasticGraph
             ?schema: Schema,
             ?sub_aggregations: ::Hash[::String, NestedSubAggregation],
             ?parent_queries: ::Array[Query],
-            ?sub_aggs_by_agg_key: ::Hash[::String, untyped],
+            ?sub_aggs_by_agg_key: ::Hash[::String, ::Hash[::String, untyped]],
             ?field_path: ::Array[PathSegment]
           ) -> instance
         end

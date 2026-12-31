@@ -45,13 +45,10 @@ module ElasticGraph
 
             sub_agg_key = Key.encode(parent_queries.map(&:name) + [aggregation_field_path])
 
-            # A zero-shard response omits sub-aggregations. Only synthesize them for an empty parent.
-            # Missing data for a nonempty bucket should still raise.
-            if sub_aggs_by_agg_key["doc_count"] == 0 && !sub_aggs_by_agg_key.key?(sub_agg_key)
-              return empty_buckets_for(sub_agg_query)
-            end
+            # The parent bucket has no sub-aggregation when the datastore searched no shards, which happens
+            # when every index the query targets has been deleted.
+            return empty_buckets_for(sub_agg_query) unless (sub_agg = sub_aggs_by_agg_key[sub_agg_key])
 
-            sub_agg = Support::HashUtil.verbose_fetch(sub_aggs_by_agg_key, sub_agg_key) # : ::Hash[::String, untyped]
             meta = sub_agg.fetch("meta")
 
             # When the sub-aggregation node of the GraphQL query has a `filter` argument, the direct sub-aggregation returned by

@@ -88,12 +88,12 @@ module ElasticGraph
         # - When `false` (the default), indices that are defined in config but do not exist in the datastore are still returned.
         #   This is generally what we want for indexing and cluster administration.
         # - When `true`, any indices in our configuration that do not exist are ignored, and not included in the returned list.
-        #   This is appropriate for searching the datastore: if we attempt to exclude an index which is defined in config but does
-        #   not exist (e.g. via `-[index_name]` in the search index expression), the datastore will return an error, but we can
-        #   safely ignore the index. Likewise, if we have an index in the datastore for which we cannot infer a timestamp range, we
-        #   need to ignore it to avoid getting errors. Ignoring an index is safe when searching because our search logic uses a
-        #   wildcard to match _all_ indices with the same prefix, and then excludes certain known indices that it can safely
-        #   exclude based on their timestamp range. Ignored indices which exist will still be searched.
+        #   This is appropriate for searching the datastore: an index which does not exist has no documents, so there is no need
+        #   to exclude it (e.g. via `-[index_name]` in the search index expression). Also, if we have an index in the datastore
+        #   for which we cannot infer a timestamp range, we need to ignore it to avoid getting errors. Ignoring an index is safe
+        #   when searching because our search logic uses a wildcard to match _all_ indices with the same prefix, and then excludes
+        #   certain known indices that it can safely exclude based on their timestamp range. Ignored indices which exist will
+        #   still be searched.
         #
         # In addition, any indices which exist, but which are not controlled by our current configuration, are ignored. Examples:
         #

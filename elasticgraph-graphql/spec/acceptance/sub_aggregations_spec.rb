@@ -16,12 +16,18 @@ module ElasticGraph
 
     with_both_casing_forms do
       shared_examples_for "sub-aggregation acceptance" do
-        it "returns the same empty results for deleted cached indices and empty indices", :expect_search_routing do
+        it "returns the same empty results for deleted cached indices and empty indices, but an error for indices that have not been configured", :expect_search_routing do
           # An earlier example may have deleted the indices. Cache them before deleting them again.
           admin.cluster_configurator.configure_cluster(StringIO.new)
           pre_cache_index_state(graphql)
           main_datastore_client.delete_indices("team*")
           expect { expect_empty_aggregation_results }.to log_warning(a_string_including("cached rollover indices"))
+
+          # Refresh the cache. With no cached indices, the state is the same as when the indices have never been configured.
+          pre_cache_index_state(graphql)
+          expect_indices_not_configured_error { aggregate_teams_grouped_by_league(allow_errors: true) }
+          expect_indices_not_configured_error { aggregate_sibling_and_deeply_nested_counts(allow_errors: true) }
+          expect_indices_not_configured_error { aggregate_season_counts_grouped_by("year", "note", allow_errors: true) }
 
           admin.cluster_configurator.configure_cluster(StringIO.new)
           expect { expect_empty_aggregation_results }.to avoid_logging_warnings
@@ -38,6 +44,8 @@ module ElasticGraph
 
           team_seasons_nodes = aggregate_season_counts_grouped_by("year", "note")
           expect(indexed_counts_from(team_seasons_nodes)).to eq({})
+
+          # This covers an ungrouped sub-aggregation with `aggregated_values`, which needs empty computation results.
           verify_2_subaggregations_on_same_field_under_different_parent_fields(expected_min_year: nil)
         end
 
@@ -580,8 +588,8 @@ module ElasticGraph
         {case_correctly("stadium_location") => {case_correctly("as_geo_tile") => tile}}
       end
 
-      def aggregate_sibling_and_deeply_nested_counts
-        response = call_graphql_query(<<~EOS)
+      def aggregate_sibling_and_deeply_nested_counts(allow_errors: false)
+        response = call_graphql_query(<<~EOS, allow_errors: allow_errors)
           query {
             team_aggregations {
               #{page_info_snippet}
@@ -637,6 +645,8 @@ module ElasticGraph
             upper_bound
           }
         EOS
+
+        return response if allow_errors
 
         team_node = get_single_aggregations_node_from(response, "team_aggregations", parent_field_name: "data")
         player_node = get_single_aggregations_node_from(team_node, "current_players_nested")
@@ -1192,8 +1202,8 @@ module ElasticGraph
         get_aggregations_nodes_from(team_node, "seasons_nested", has_next_page: seasons_has_next_page)
       end
 
-      def aggregate_teams_grouped_by_league
-        response = call_graphql_query(<<~EOS)
+      def aggregate_teams_grouped_by_league(allow_errors: false)
+        response = call_graphql_query(<<~EOS, allow_errors: allow_errors)
           query {
             team_aggregations {
               nodes {
@@ -1204,6 +1214,8 @@ module ElasticGraph
             }
           }
         EOS
+
+        return response if allow_errors
 
         response.dig("data", case_correctly("team_aggregations"), "nodes")
       end

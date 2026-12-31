@@ -118,18 +118,33 @@ module ElasticGraph
         end
       end
 
-      context "with a unique monthly rollover index", :builds_admin do
-        let(:graphql) do
-          build_graphql(schema_definition: lambda do |schema|
-            schema.object_type "Widget" do |t|
-              t.field "id", "ID!"
-              t.field "created_at", "DateTime!"
-              t.index unique_index_name do |i|
-                i.rollover :monthly, "created_at"
-              end
-            end
-          end)
+      context "when indices have not yet been configured", :builds_admin do
+        let(:graphql) { build_graphql_with_monthly_rollover_index }
+
+        it "raises a `GraphQL::ExecutionError` indicating they need to be configured" do
+          widgets_def = graphql.datastore_core.index_definitions_by_name.fetch(unique_index_name)
+
+          query = graphql.datastore_query_builder.new_query(
+            initial_search_index_definitions: [widgets_def],
+            requested_fields: ["id"]
+          )
+
+          index_names = main_datastore_client.list_indices_matching("*")
+          expect(index_names).not_to include(a_string_including(unique_index_name))
+
+          expect { perform_query(graphql, query) }.to raise_error ::GraphQL::ExecutionError, DatastoreSearchRouter::INDICES_NOT_CONFIGURED_MESSAGE
+
+          admin = build_admin(datastore_core: graphql.datastore_core)
+          admin.cluster_configurator.configure_cluster(StringIO.new)
+
+          # ...but after configuring them, the error goes away (even though no documents have been indexed!)
+          results = perform_query(graphql, query)
+          expect(results.to_a).to eq []
         end
+      end
+
+      context "when cached rollover indices have been deleted", :builds_admin do
+        let(:graphql) { build_graphql_with_monthly_rollover_index }
 
         it "continues searching after a cached rollover index has been manually deleted", :expect_index_exclusions do
           build_admin(datastore_core: graphql.datastore_core).cluster_configurator.configure_cluster(StringIO.new)
@@ -159,7 +174,7 @@ module ElasticGraph
           expect_to_have_excluded_indices("main", [january_index_name])
         end
 
-        it "continues aggregating after the only cached rollover index a filter can match has been manually deleted" do
+        it "returns no aggregations for an impossible filter when the index chosen to satisfy `require_indices` has been deleted" do
           build_admin(datastore_core: graphql.datastore_core).cluster_configurator.configure_cluster(StringIO.new)
 
           index_into(graphql, january_widget = build(:widget, created_at: "2024-01-15T12:00:00Z"))
@@ -209,27 +224,18 @@ module ElasticGraph
 
           expect_to_have_excluded_indices("main", [january_index_name])
         end
+      end
 
-        it "raises a `GraphQL::ExecutionError` indicating they need to be configured if they have not yet been" do
-          widgets_def = graphql.datastore_core.index_definitions_by_name.fetch(unique_index_name)
-
-          query = graphql.datastore_query_builder.new_query(
-            initial_search_index_definitions: [widgets_def],
-            requested_fields: ["id"]
-          )
-
-          index_names = main_datastore_client.list_indices_matching("*")
-          expect(index_names).not_to include(a_string_including(unique_index_name))
-
-          expect { perform_query(graphql, query) }.to raise_error ::GraphQL::ExecutionError, DatastoreSearchRouter::INDICES_NOT_CONFIGURED_MESSAGE
-
-          admin = build_admin(datastore_core: graphql.datastore_core)
-          admin.cluster_configurator.configure_cluster(StringIO.new)
-
-          # ...but after configuring them, the error goes away (even though no documents have been indexed!)
-          results = perform_query(graphql, query)
-          expect(results.to_a).to eq []
-        end
+      def build_graphql_with_monthly_rollover_index
+        build_graphql(schema_definition: lambda do |schema|
+          schema.object_type "Widget" do |t|
+            t.field "id", "ID!"
+            t.field "created_at", "DateTime!"
+            t.index unique_index_name do |i|
+              i.rollover :monthly, "created_at"
+            end
+          end
+        end)
       end
     end
   end

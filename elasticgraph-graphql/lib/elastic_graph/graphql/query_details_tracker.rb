@@ -36,7 +36,7 @@ module ElasticGraph
       def record_datastore_queries_for_single_request(queries)
         mutex.synchronize do
           shard_routing_values.merge(queries.flat_map { |q| q.shard_routing_values || [] })
-          search_index_expressions.merge(queries.map(&:search_index_expression))
+          search_index_expressions.merge(queries.map { |q| q.search_index_expression.to_s })
           query_counts_per_datastore_request << queries.size
         end
       end

@@ -66,8 +66,9 @@ module ElasticGraph
             buckets = search_response.aggregations.dig(for_query.name, "buckets")
             return buckets if buckets
 
-            # A grouped query gets no `buckets` when the datastore searched no shards, which happens when
-            # every index the query targets has been deleted.
+            # A grouped query gets no `buckets` when the response has no `aggregations`. That happens when the
+            # datastore searched no shards (every index the query targets has been deleted), and when the query
+            # is not sent to the datastore (for example, a `_typename` filter matches no type).
             return [] unless for_query.groupings.empty?
 
             [build_bucket(for_query, search_response)]

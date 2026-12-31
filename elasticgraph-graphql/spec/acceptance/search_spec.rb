@@ -871,6 +871,23 @@ module ElasticGraph
         expect(wholesaler_or_physical_agg_count).to eq(wholesaler_or_physical.size)
         expect(index_search_expressions_from_queries("main").last(1)).to eq [both_indices]
 
+        # A `_typename` filter that matches no type leaves no index to search, so the query is not sent to the
+        # datastore. A grouped aggregation must still return no nodes, as it does when no document matches.
+        channels_of_no_type_grouped_by_name = call_graphql_query(<<~QUERY)
+          query {
+            #{case_correctly("distribution_channel_aggregations")}(filter: {
+              #{typename_key}: { #{case_correctly("equal_to_any_of")}: [] }
+            }) {
+              nodes {
+                #{case_correctly("grouped_by")} { name }
+                #{case_correctly("count")}
+              }
+            }
+          }
+        QUERY
+          .dig("data", case_correctly("distribution_channel_aggregations"), "nodes")
+        expect(channels_of_no_type_grouped_by_name).to eq []
+
         # all_highlights resolves against the concrete type (OnlineStore), not the abstract root
         # (DistributionChannel). OnlineStore.name is absent from DistributionChannel — without
         # __typename-aware type resolution the highlight would be silently dropped.

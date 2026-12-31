@@ -43,6 +43,7 @@ module ElasticGraph
       class IndexExpression < IndexExpressionSupertype
         EMPTY: IndexExpression
         def self.only: (::String?) -> IndexExpression
+        def empty?: () -> bool
         def +: (IndexExpression) -> IndexExpression
       end
     end
