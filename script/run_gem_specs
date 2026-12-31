@@ -9,6 +9,13 @@ if [ ! -d "$gem/spec" ]; then
   exit 0
 fi
 
+# Bundler looks for `.bundle/config` next to the `Gemfile`, so the gem subdirectories below miss a gem path set at
+# the repo root (as on CI) and can't find the locked versions. Pass it down, made absolute since it may be relative.
+bundle_path=$(ruby -rbundler -e 'path = Bundler.settings[:path]; puts File.expand_path(path) if path')
+if [ -n "$bundle_path" ]; then
+  export BUNDLE_PATH="$bundle_path"
+fi
+
 pushd $gem
   # When running the test suite for a gem, we want it to run in the context of a bundle that is
   # specific to that gem, so that we will get load errors if the gem attempts to load any gems
@@ -28,7 +35,7 @@ pushd $gem
   #      is a dependency of any other elasticgraph gem). To ensure that there is a proper `Gemfile` in
   #      each gem subdirectory, we pass the ENV var here. If the file does not exist, we'll get an error.
   cp ../Gemfile.lock Gemfile.lock
-  BUNDLE_GEMFILE=Gemfile bundle check || (rm -rf Gemfile.lock && bundle install)
+  BUNDLE_GEMFILE=Gemfile bundle check || BUNDLE_GEMFILE=Gemfile bundle install
   if [[ "$gem" == "elasticgraph-graphql" || "$gem" == "elasticgraph-indexer" || "$gem" == "elasticgraph-json_ingestion" || "$gem" == "elasticgraph-schema_definition" ]]; then
     # These gems have larger test suites that take longer, and therefore benefit from being run in parallel with flatware.
     BUNDLE_GEMFILE=Gemfile ../script/flatware_rspec --backtrace --format progress
