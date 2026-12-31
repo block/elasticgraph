@@ -16,15 +16,19 @@ module ElasticGraph
 
     with_both_casing_forms do
       shared_examples_for "sub-aggregation acceptance" do
-        it "returns the expected empty responses when no documents have yet been indexed", :expect_search_routing do
-          main_datastore_client.delete_indices("team*")
-          # Reconfigure the indices, but don't index any documents.
+        it "returns the same empty results for deleted cached indices and empty indices", :expect_search_routing do
+          # An earlier example may have deleted the indices. Cache them before deleting them again.
           admin.cluster_configurator.configure_cluster(StringIO.new)
+          pre_cache_index_state(graphql)
+          main_datastore_client.delete_indices("team*")
+          expect { expect_empty_aggregation_results }.to log_warning(a_string_including("cached rollover indices"))
 
-          # Note: this is technically a "root" aggregations query (not sub-aggregations), but it's another case we need to
-          # exercise when no documents have yet been indexed. So we're including it here.
-          teams_grouped_by_league = aggregate_teams_grouped_by_league
-          expect(teams_grouped_by_league).to eq []
+          admin.cluster_configurator.configure_cluster(StringIO.new)
+          expect { expect_empty_aggregation_results }.to avoid_logging_warnings
+        end
+
+        def expect_empty_aggregation_results
+          expect(aggregate_teams_grouped_by_league).to eq []
 
           player_count, season_count, season_player_count, season_player_season_count = aggregate_sibling_and_deeply_nested_counts
           expect(player_count).to eq(count_detail_of(0))
@@ -34,6 +38,7 @@ module ElasticGraph
 
           team_seasons_nodes = aggregate_season_counts_grouped_by("year", "note")
           expect(indexed_counts_from(team_seasons_nodes)).to eq({})
+          verify_2_subaggregations_on_same_field_under_different_parent_fields(expected_min_year: nil)
         end
 
         it "supports arbitrarily deeply nested sub-aggregations", :expect_search_routing, :expect_index_exclusions, :expect_missing_aggregations do
@@ -374,7 +379,7 @@ module ElasticGraph
 
           verify_geo_tile_sub_aggregations
           test_optimizable_aggregations_with_sub_aggregations
-          verify_2_subaggregations_on_same_field_under_different_parent_fields
+          verify_2_subaggregations_on_same_field_under_different_parent_fields(expected_min_year: 2019)
 
           # Demonstrate that we can group subaggregations by fields that have a mixture of types with some `null` values mixed in.
           # (At one point this led to an exception).
@@ -655,7 +660,7 @@ module ElasticGraph
         })
       end
 
-      def verify_2_subaggregations_on_same_field_under_different_parent_fields
+      def verify_2_subaggregations_on_same_field_under_different_parent_fields(expected_min_year:)
         team_aggs = call_graphql_query(<<~EOS).dig("data", case_correctly("team_aggregations"))
           query {
             team_aggregations {
@@ -689,7 +694,7 @@ module ElasticGraph
         expected_nested_fields_value = {"seasons" => {
           "nodes" => [{
             case_correctly("aggregated_values") => {
-              "year" => {case_correctly("exact_min") => 2019}
+              "year" => {case_correctly("exact_min") => expected_min_year}
             }
           }]
         }}

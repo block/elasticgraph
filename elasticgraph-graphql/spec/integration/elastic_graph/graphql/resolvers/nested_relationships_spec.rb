@@ -418,13 +418,8 @@ module ElasticGraph
             end)
           end
 
-          # Here we explicitly create parts of both unioned types. That ensures that both indices are created
-          # in the datastore. Otherwise, some of the tests below may run with one or the other index missing,
-          # if all 4 parts are randomly created of the same type. While we can easily work around that with
-          # the datastore's `search` using `ignore_unavailable: true`, the same thing is not supported for `msearch`,
-          # which we are migrating to. We do not expect this to ever be a problem outside tests, and we plan
-          # to solve this in a more robust way by explicitly putting mappings into the datastore, but for now
-          # this is a simple workaround.
+          # Create parts of both unioned types so these tests always exercise searches across both indices.
+          # Otherwise `ignore_unavailable` could silently limit a search to just one of them.
           let(:part1) { build(:mechanical_part, name: "p1", created_at: "2019-06-01T00:00:00Z") }
           let(:part2) { build(:mechanical_part, name: "p2", created_at: "2019-06-02T00:00:00Z") }
           let(:part3) { build(:electrical_part, name: "p3", created_at: "2019-06-03T00:00:00Z") }

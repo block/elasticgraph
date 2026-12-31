@@ -272,7 +272,7 @@ module ElasticGraph
           )
         end
 
-        it "uses `__typename`-narrowed index definitions to identify an unconfigured non-rollover index" do
+        it "ignores index definitions excluded by a `__typename` filter when no shards are searched" do
           allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
             no_shards_searched_response
           ])
@@ -281,19 +281,17 @@ module ElasticGraph
           non_rollover_widgets_def = graphql.datastore_core.index_definitions_by_name.fetch("non_rollover_widgets")
           narrowed_query = datastore_query_builder.new_query(
             initial_search_index_definitions: [widgets_def, non_rollover_widgets_def],
-            client_filters: [{"__typename" => {"equal_to_any_of" => ["NonRolloverWidget"]}}],
+            client_filters: [{"__typename" => {"equal_to_any_of" => ["Widget"]}}],
             requested_fields: ["id"]
           )
-          expect(narrowed_query.search_index_expression).to eq("non_rollover_widgets")
+          expect(narrowed_query.search_index_expression).to eq("widgets_rollover__*")
 
           expect {
-            router.msearch([narrowed_query])
-          }.to raise_error ::GraphQL::ExecutionError, a_string_including(
-            "The datastore indices have not been configured. They must be configured before ElasticGraph can serve queries."
-          )
+            expect(router.msearch([narrowed_query]).fetch(narrowed_query).documents).to eq([])
+          }.to log_warning(a_string_including("widgets_rollover__*").and(excluding("non_rollover_widgets")))
         end
 
-        it "raises `::GraphQL::ExecutionError` if a mixed search includes an unconfigured non-rollover index" do
+        it "raises `::GraphQL::ExecutionError` if a mixed search with an unconfigured non-rollover index queries no shards" do
           allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
             no_shards_searched_response
           ])
@@ -320,11 +318,12 @@ module ElasticGraph
 
           expect(query1.search_index_expression).to eq("widgets_rollover__*")
 
-          responses_by_query = router.msearch([query1])
-          expect(responses_by_query.fetch(query1).documents).to eq([])
+          expect {
+            expect(router.msearch([query1]).fetch(query1).documents).to eq([])
+          }.to log_warning(a_string_including("No shards", "widgets_rollover__*", "main", "cached rollover indices"))
         end
 
-        it "returns no results if a search queries no shards while excluding indices as that indicates the indices have been configured" do
+        it "returns no results if a search that excludes a cached rollover index queries no shards" do
           allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
             empty_response,
             no_shards_searched_response
@@ -333,14 +332,30 @@ module ElasticGraph
           query_excluding_indices = query2.merge_with(client_filters: [{"created_at" => {"gte" => "2025-01-01T00:00:00Z"}}])
           expect(query_excluding_indices.search_index_expression).to eq("widgets_rollover__*,-widgets_rollover__2024")
 
-          responses_by_query = router.msearch([query1, query_excluding_indices])
-          expect(responses_by_query.values.map(&:documents)).to eq [[], []]
+          expect {
+            responses_by_query = router.msearch([query1, query_excluding_indices])
+            expect(responses_by_query.values.map(&:documents)).to eq [[], []]
+          }.to log_warning(a_string_including(query_excluding_indices.search_index_expression))
+
           expect(main_datastore_client).to have_received(:msearch).with(a_hash_including(body: [
             {index: "widgets_rollover__*", ignore_unavailable: true},
             anything,
             {index: "widgets_rollover__*,-widgets_rollover__2024", ignore_unavailable: true},
             anything
           ]))
+        end
+
+        it "returns no results without warning when the filter excludes every cached index" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          query = query1.merge_with(client_filters: [{"created_at" => {"gte" => "2026-01-01T00:00:00Z"}}])
+          expect(query.search_index_expression).to eq("widgets_rollover__*,-widgets_rollover__2024,-widgets_rollover__2025")
+
+          expect {
+            expect(router.msearch([query]).fetch(query).documents).to eq([])
+          }.to avoid_logging_warnings
         end
 
         it "logs warning if a query has failed shards" do

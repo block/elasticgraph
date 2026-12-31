@@ -115,9 +115,8 @@ module ElasticGraph
         # this will very rarely be out of date, even with the memoization.
         def known_related_query_rollover_indices
           @known_related_query_rollover_indices ||= cluster_to_query&.then do |name|
-            # For query purposes, we only want indices that exist. If we return a query that is defined in our configuration
-            # but does not exist, and that gets used in a search index expression (even for the purposes of excluding it!),
-            # the datastore will return an error.
+            # Only cache indices that actually exist. A configured index may not have been created yet,
+            # and the search router uses this cache to distinguish unconfigured indices from deleted ones.
             related_rollover_indices(datastore_clients_by_name.fetch(name), only_if_exists: true)
           end || []
         end

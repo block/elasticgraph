@@ -172,15 +172,17 @@ module ElasticGraph
           # This filter is impossible to satisfy, so the time set is empty. The aggregation requires an index to
           # search, so `IndexExpressionBuilder` names the first cached index directly, with no wildcard and no
           # exclusions. That index has been deleted, so the datastore has nothing to resolve the name against.
-          results = search_datastore(
-            index_def_name: unique_index_name,
-            graphql: graphql,
-            aggregations: [aggregation_query_of(name: "counts", groupings: [date_histogram_grouping_of("created_at", "month")])],
-            client_filters: [{"created_at" => {"gte" => "2025-02-01T00:00:00Z", "lt" => "2025-01-01T00:00:00Z"}}]
-          )
+          expect {
+            results = search_datastore(
+              index_def_name: unique_index_name,
+              graphql: graphql,
+              aggregations: [aggregation_query_of(name: "counts", groupings: [date_histogram_grouping_of("created_at", "month")])],
+              client_filters: [{"created_at" => {"gte" => "2025-02-01T00:00:00Z", "lt" => "2025-01-01T00:00:00Z"}}]
+            )
+            expect(results.aggregations).to eq({})
+          }.to log_warning(a_string_including(january_index_name))
 
           expect(performed_search_metadata("main").last).to include("index" => january_index_name)
-          expect(results.aggregations).to eq({})
         end
 
         it "continues searching after every cached rollover index has been manually deleted", :expect_index_exclusions do
@@ -196,13 +198,15 @@ module ElasticGraph
           # With every index gone, the rollover wildcard resolves to nothing at all. That alone is fine (the
           # datastore allows a wildcard to match no indices by default), but the expression also excludes the
           # now-missing January index by name, and resolving that name is what fails.
-          results = search_datastore(
-            index_def_name: unique_index_name,
-            graphql: graphql,
-            client_filters: [{"created_at" => {"gte" => "2024-02-01T00:00:00Z"}}]
-          )
+          expect {
+            results = search_datastore(
+              index_def_name: unique_index_name,
+              graphql: graphql,
+              client_filters: [{"created_at" => {"gte" => "2024-02-01T00:00:00Z"}}]
+            )
+            expect(results.to_a).to eq []
+          }.to log_warning(a_string_including(january_index_name))
 
-          expect(results.to_a).to eq []
           expect_to_have_excluded_indices("main", [january_index_name])
         end
 

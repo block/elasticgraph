@@ -98,8 +98,13 @@ module ElasticGraph
             outer_accum + queries_and_responses.reduce(0) do |inner_accum, (query, response)|
               shards_total = response.dig("_shards", "total")
 
-              if shards_total == 0 && !query.searches_only_deleted_indices?
-                raise ::GraphQL::ExecutionError, INDICES_NOT_CONFIGURED_MESSAGE
+              if shards_total == 0
+                raise ::GraphQL::ExecutionError, INDICES_NOT_CONFIGURED_MESSAGE unless query.searches_only_configured_rollover_indices?
+
+                unless query.excludes_all_cached_rollover_indices?
+                  @logger.warn("No shards searched for `#{query.search_index_expression}` on cluster `#{query.cluster_name}`. " \
+                    "The cached rollover indices may have been deleted.")
+                end
               end
 
               inner_accum + (shards_total || 0)
