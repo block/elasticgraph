@@ -246,7 +246,7 @@ module ElasticGraph
         # Supports Apollo's [`@shareable` directive](https://www.apollographql.com/docs/federation/federated-types/federated-directives/#shareable).
         module Shareable
           # Adds the [`@shareable` directive](https://www.apollographql.com/docs/federation/federated-types/federated-directives/#shareable)
-          # to the schema element.
+          # to the schema element. Calling this more than once on the same element has no additional effect.
           #
           # @return [void]
           #
@@ -257,7 +257,8 @@ module ElasticGraph
           #     end
           #   end
           def apollo_shareable
-            directive "shareable"
+            # `@shareable` is not repeatable, and ElasticGraph already applies it to some built-in types.
+            directive "shareable" unless directives.any? { |d| d.name == "shareable" }
           end
         end
 

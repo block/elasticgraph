@@ -450,6 +450,32 @@ module ElasticGraph
           EOS
         end
 
+        it "adds `@shareable` only once when `apollo_shareable` is called repeatedly on a schema element" do
+          schema_string = graphql_schema_string do |schema|
+            # ElasticGraph already calls `apollo_shareable` on built-in types like `PageInfo`.
+            schema.on_built_in_types do |t|
+              t.apollo_shareable if t.name == "PageInfo"
+            end
+
+            schema.object_type "Widget" do |t|
+              t.apollo_shareable
+              t.apollo_shareable
+
+              t.field "name", "String" do |f|
+                f.apollo_shareable
+                f.apollo_shareable
+              end
+            end
+          end
+
+          expect(type_def_from(schema_string, "PageInfo").lines.first.strip).to eq("type PageInfo @shareable {")
+          expect(type_def_from(schema_string, "Widget")).to eq(<<~EOS.strip)
+            type Widget @shareable {
+              name: String @shareable
+            }
+          EOS
+        end
+
         it "adds a `@tag` directive when `apollo_tag` is called on a schema element" do
           schema_string = graphql_schema_string do |schema|
             schema.enum_type "Size" do |e|
