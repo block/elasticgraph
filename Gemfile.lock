@@ -65,8 +65,8 @@ PATH
   specs:
     elasticgraph-elasticsearch (1.2.1.pre)
       elasticgraph-support (= 1.2.1.pre)
-      elasticsearch (~> 9.5)
-      faraday (~> 2.15, >= 2.15.1)
+      elasticsearch (~> 9.6)
+      faraday (~> 2.17)
       faraday-retry (~> 2.4)
 
 PATH
@@ -159,7 +159,7 @@ PATH
   specs:
     elasticgraph-opensearch (1.2.1.pre)
       elasticgraph-support (= 1.2.1.pre)
-      faraday (~> 2.15, >= 2.15.1)
+      faraday (~> 2.17)
       faraday-retry (~> 2.4)
       opensearch-ruby (~> 3.4)
 
