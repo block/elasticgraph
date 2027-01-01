@@ -55,6 +55,37 @@ module ElasticGraph
           test_grouped_sub_aggregations
         end
 
+        it "aligns missing parent buckets with children and applies `first:` tie-breaking on multi-field sub-aggregations" do
+          index_records(
+            build(
+              :team,
+              id: "t1",
+              current_name: "Tiebreakers",
+              seasons: [
+                build(:team_season, year: 2020, notes: ["alpha"]).merge(year: nil),
+                build(:team_season, year: 2020, notes: ["alpha"]).merge(year: nil),
+                build(:team_season, year: 2020, notes: []).merge(year: nil),
+                build(:team_season, year: 2020, notes: ["beta"]),
+                build(:team_season, year: 2020, notes: ["gamma"]),
+                build(:team_season, year: 2021, notes: ["alpha"])
+              ]
+            )
+          )
+
+          all_nodes = aggregate_season_counts_grouped_by("year", "note")
+          expect(indexed_counts_from(all_nodes)).to eq({
+            {"year" => nil, "note" => "alpha"} => count_detail_of(2),
+            {"year" => nil, "note" => nil} => count_detail_of(1),
+            {"year" => 2020, "note" => "beta"} => count_detail_of(1),
+            {"year" => 2020, "note" => "gamma"} => count_detail_of(1),
+            {"year" => 2021, "note" => "alpha"} => count_detail_of(1)
+          })
+
+          truncated_nodes = aggregate_season_counts_grouped_by("year", "note", first: 3, seasons_has_next_page: true)
+          expect(truncated_nodes.map { |node| [node.fetch(case_correctly("grouped_by")), node.fetch(case_correctly("count_detail"))] })
+            .to eq(first_three_counts_with_missing_parent_and_tiebreak)
+        end
+
         def index_data
           index_records(
             build(
@@ -449,6 +480,14 @@ module ElasticGraph
         let(:first_count_grouped_by_stadium_tile_and_was_shortened) do
           {{**stadium_tile(nil), case_correctly("was_shortened") => false} => count_detail_of(1)}
         end
+
+        let(:first_three_counts_with_missing_parent_and_tiebreak) do
+          [
+            [{"year" => nil, "note" => nil}, count_detail_of(1)],
+            [{"year" => nil, "note" => "alpha"}, count_detail_of(2)],
+            [{"year" => 2020, "note" => "beta"}, count_detail_of(1)]
+          ]
+        end
       end
 
       context "when sub-aggregations use the `NonCompositeGroupingAdapter`" do
@@ -490,6 +529,52 @@ module ElasticGraph
         # by 1. Its `was_shortened: false` child has no count error of its own, but its count could be too low by 1, too.
         let(:first_count_grouped_by_stadium_tile_and_was_shortened) do
           {{**stadium_tile([43, 102]), case_correctly("was_shortened") => false} => count_detail_of(2, upper_bound: 3)}
+        end
+
+        let(:first_three_counts_with_missing_parent_and_tiebreak) do
+          [
+            [{"year" => nil, "note" => "alpha"}, count_detail_of(2)],
+            [{"year" => nil, "note" => nil}, count_detail_of(1)],
+            [{"year" => 2020, "note" => "beta"}, count_detail_of(1)]
+          ]
+        end
+
+        it "compiles `terms.missing` placeholders for String and Int scalars and uses a sibling `missing` aggregation only for Boolean", :expect_missing_aggregations do
+          index_records(
+            build(
+              :team,
+              id: "t1",
+              seasons: [
+                build(:team_season, year: 2020, notes: ["alpha"], was_shortened: true),
+                build(:team_season, year: 2020, notes: [], was_shortened: nil).merge(year: nil)
+              ]
+            )
+          )
+
+          extract_terms_clauses = lambda do |aggs|
+            (aggs || {}).values.flat_map do |clause|
+              terms = clause["terms"]&.slice("field", "missing")
+              [terms, *extract_terms_clauses.call(clause["aggs"])].compact
+            end
+          end
+
+          aggregate_season_counts_grouped_by("note")
+          expect(extract_terms_clauses.call(performed_search_bodies("main").last.fetch("aggs"))).to eq([
+            {"field" => "#{case_correctly("seasons_nested")}.notes", "missing" => MISSING_STRING_PLACEHOLDER_VALUE}
+          ])
+          expect_last_query_to_use_missing_aggregations_on([])
+
+          aggregate_season_counts_grouped_by("year")
+          expect(extract_terms_clauses.call(performed_search_bodies("main").last.fetch("aggs"))).to eq([
+            {"field" => "#{case_correctly("seasons_nested")}.year", "missing" => MISSING_NUMERIC_PLACEHOLDER}
+          ])
+          expect_last_query_to_use_missing_aggregations_on([])
+
+          aggregate_season_counts_grouped_by("was_shortened")
+          expect(extract_terms_clauses.call(performed_search_bodies("main").last.fetch("aggs"))).to eq([
+            {"field" => "#{case_correctly("seasons_nested")}.#{case_correctly("was_shortened")}"}
+          ])
+          expect_last_query_to_use_missing_aggregations_on(["#{case_correctly("seasons_nested")}.#{case_correctly("was_shortened")}"])
         end
       end
 

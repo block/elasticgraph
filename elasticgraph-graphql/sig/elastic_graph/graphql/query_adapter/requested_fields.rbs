@@ -35,9 +35,9 @@ module ElasticGraph
           ::GraphQL::Execution::Lookahead
         ) -> bool
 
-        def relay_connection_node_from: (
+        def relay_connection_nodes_from: (
           ::GraphQL::Execution::Lookahead
-        ) -> ::GraphQL::Execution::Lookahead
+        ) -> ::Array[::GraphQL::Execution::Lookahead]
 
         def query_needs_total_document_count?: (
           ::GraphQL::Execution::Lookahead

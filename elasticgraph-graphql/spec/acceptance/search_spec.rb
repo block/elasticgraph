@@ -1039,6 +1039,130 @@ module ElasticGraph
         )
       end
 
+      it "returns disjoint fields selected across both `nodes` and `edges { node }`" do
+        index_records(
+          build(:widget, id: "w1", name: "Gadget", amount_cents: 150),
+          build(:electrical_part, id: "e1", name: "Resistor", voltage: 12),
+          build(:mechanical_part, id: "m1", name: "Gear")
+        )
+
+        widgets_response = call_graphql_query(<<~QUERY).dig("data", "widgets")
+          query {
+            widgets {
+              nodes {
+                name
+              }
+              edges {
+                node {
+                  amount_cents
+                }
+              }
+            }
+          }
+        QUERY
+
+        expect(widgets_response).to eq(
+          "nodes" => [{"name" => "Gadget"}],
+          "edges" => [{"node" => {case_correctly("amount_cents") => 150}}]
+        )
+
+        parts_response = call_graphql_query(<<~QUERY).dig("data", "parts")
+          query {
+            parts {
+              nodes {
+                ... on MechanicalPart {
+                  name
+                }
+              }
+              edges {
+                node {
+                  ... on ElectricalPart {
+                    voltage
+                  }
+                }
+              }
+            }
+          }
+        QUERY
+
+        expect(parts_response.fetch("nodes")).to contain_exactly({}, {"name" => "Gear"})
+        expect(parts_response.fetch("edges")).to contain_exactly(
+          {"node" => {}},
+          {"node" => {"voltage" => 12}}
+        )
+      end
+
+      it "preserves every element of a nested list of objects when `_source.includes` selects only a list subfield that is populated, empty, or absent" do
+        index_into(
+          graphql,
+          build(
+            :team,
+            id: "t1",
+            seasons: [
+              build(:team_season, year: 2020, notes: ["a"]),
+              build(:team_season, year: 2021, notes: []),
+              build(:team_season, year: 2022, notes: nil)
+            ]
+          )
+        )
+
+        teams = call_graphql_query(<<~QUERY).dig("data", "teams", "nodes")
+          query {
+            teams {
+              nodes {
+                seasons_nested {
+                  notes
+                }
+                seasons_object {
+                  notes
+                }
+              }
+            }
+          }
+        QUERY
+
+        expect(teams).to eq([
+          {
+            case_correctly("seasons_nested") => [{"notes" => ["a"]}, {"notes" => []}, {"notes" => []}],
+            case_correctly("seasons_object") => [{"notes" => ["a"]}, {"notes" => []}, {"notes" => []}]
+          }
+        ])
+
+        expect(performed_search_bodies("main").last.dig("_source", "includes")).to contain_exactly(
+          case_correctly("seasons_nested"),
+          case_correctly("seasons_object")
+        )
+      end
+
+      it "compiles double-negation `not: { equal_to_any_of: [null] }` filters to an `exists` filter" do
+        index_records(
+          widget_with_name = build(:widget, id: "w1", name: "alpha"),
+          build(:widget, id: "w2", name: nil)
+        )
+
+        expected_query_dsl = {
+          "bool" => {
+            "filter" => [
+              {
+                "bool" => {
+                  "filter" => [
+                    {"exists" => {"field" => "name"}}
+                  ]
+                }
+              }
+            ]
+          }
+        }
+
+        field_negated_widgets = list_widgets_with(:name, filter: {name: {not: {equal_to_any_of: [nil]}}})
+        expect(field_negated_widgets).to eq([string_hash_of(widget_with_name, :id, :name)])
+        expect(performed_search_bodies("main").last.fetch("query")).to eq(expected_query_dsl)
+
+        top_negated_widgets = list_widgets_with(:name, filter: {not: {name: {equal_to_any_of: [nil]}}})
+        expect(top_negated_widgets).to eq([string_hash_of(widget_with_name, :id, :name)])
+        expect(performed_search_bodies("main").last.fetch("query")).to eq(expected_query_dsl)
+      end
+
       describe "`list` filtering behavior" do
         it "supports filtering on scalar lists, nested object lists, and embedded object lists", :expect_index_exclusions do
           index_records(
