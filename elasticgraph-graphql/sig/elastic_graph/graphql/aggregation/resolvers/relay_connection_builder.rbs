@@ -16,6 +16,8 @@ module ElasticGraph
             ?field_path: ::Array[PathSegment]
           ) { () -> ::Array[::Hash[::String, untyped]] } -> GraphQL::Resolvers::RelayConnection::GenericAdapter[Node]
 
+          def self.empty_computation_results_for: (Query) -> ::Hash[::String, untyped]
+
           private
 
           def self.raw_nodes_for: (

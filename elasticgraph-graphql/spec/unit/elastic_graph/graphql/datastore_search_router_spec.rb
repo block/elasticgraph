@@ -33,6 +33,19 @@ module ElasticGraph
               i.rollover :yearly, "created_at"
             end
           end
+
+          schema.object_type "Gadget" do |t|
+            t.field "id", "ID!"
+            t.field "created_at", "DateTime"
+            t.index "gadgets" do |i|
+              i.rollover :yearly, "created_at"
+            end
+          end
+
+          schema.object_type "NonRolloverWidget" do |t|
+            t.field "id", "ID!"
+            t.index "non_rollover_widgets"
+          end
         end
       end
 
@@ -69,13 +82,13 @@ module ElasticGraph
         let(:query1) { new_widgets_query(default_page_size: 10, individual_docs_needed: true) }
         let(:query2) { new_widgets_query(default_page_size: 3, individual_docs_needed: true) }
 
-        it "passes a set of empty headers along with each search body to the datastore, since it requires that for msearch" do
+        it "passes index options along with each search body to the datastore" do
           router.msearch([query1, query2])
 
           expect(main_datastore_client).to have_received(:msearch).with(a_hash_including(body: [
-            {index: "widgets_rollover__*"},
+            {index: "widgets_rollover__*", ignore_unavailable: true},
             a_hash_including(sort: sort_list_with_missing_option_for(sort_list), size: a_value_within(1).of(10)),
-            {index: "widgets_rollover__*"},
+            {index: "widgets_rollover__*", ignore_unavailable: true},
             a_hash_including(sort: sort_list_with_missing_option_for(sort_list), size: a_value_within(1).of(3))
           ]))
         end
@@ -206,7 +219,7 @@ module ElasticGraph
           expect {
             router.msearch([query1, query2])
           }.to raise_error(Errors::SearchFailedError, a_string_including(
-            "2) ", '{"index":"widgets_rollover__*"}', '{"bad stuff" => "happened"}'
+            "2) ", '{"index":"widgets_rollover__*","ignore_unavailable":true}', '{"bad stuff" => "happened"}'
           ).and(excluding(
             # These are parts of the body of the request, which we don't want included because it could contain PII!
             "track_total_hits", "size",
@@ -241,7 +254,8 @@ module ElasticGraph
           )
         end
 
-        it "raises `::GraphQL::ExecutionError` if a search queries no shards without excluding any indices as that indicates the indices have not been configured" do
+        it "raises `::GraphQL::ExecutionError` if a search queries no shards from an unconfigured rollover index" do
+          allow(main_datastore_client).to receive(:list_indices_matching).with("widgets_rollover__*").and_return([])
           allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
             empty_response,
             no_shards_searched_response
@@ -254,17 +268,129 @@ module ElasticGraph
           )
         end
 
-        it "returns no results if a search queries no shards while excluding indices as that indicates the indices have been configured" do
+        it "raises `::GraphQL::ExecutionError` if a search queries no shards from an unconfigured non-rollover index" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          expect {
+            router.msearch([new_non_rollover_widgets_query])
+          }.to raise_error ::GraphQL::ExecutionError, a_string_including(
+            "The datastore indices have not been configured. They must be configured before ElasticGraph can serve queries."
+          )
+        end
+
+        it "ignores index definitions excluded by a `__typename` filter when no shards are searched" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          widgets_def = graphql.datastore_core.index_definitions_by_name.fetch("widgets")
+          non_rollover_widgets_def = graphql.datastore_core.index_definitions_by_name.fetch("non_rollover_widgets")
+          narrowed_query = datastore_query_builder.new_query(
+            initial_search_index_definitions: [widgets_def, non_rollover_widgets_def],
+            client_filters: [{"__typename" => {"equal_to_any_of" => ["Widget"]}}],
+            requested_fields: ["id"]
+          )
+          expect(narrowed_query.search_index_expression.to_s).to eq("widgets_rollover__*")
+
+          expect {
+            expect(router.msearch([narrowed_query]).fetch(narrowed_query).documents).to eq([])
+          }.to log_warning(a_string_including("widgets_rollover__*").and(excluding("non_rollover_widgets")))
+        end
+
+        it "raises `::GraphQL::ExecutionError` if a search of a rollover index and an unconfigured non-rollover index queries no shards" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          widgets_def = graphql.datastore_core.index_definitions_by_name.fetch("widgets")
+          non_rollover_widgets_def = graphql.datastore_core.index_definitions_by_name.fetch("non_rollover_widgets")
+          query = datastore_query_builder.new_query(
+            initial_search_index_definitions: [widgets_def, non_rollover_widgets_def],
+            requested_fields: ["id"]
+          )
+          expect(query.search_index_expression.to_s).to eq("non_rollover_widgets,widgets_rollover__*")
+
+          expect {
+            router.msearch([query])
+          }.to raise_error ::GraphQL::ExecutionError, a_string_including(
+            "The datastore indices have not been configured. They must be configured before ElasticGraph can serve queries."
+          )
+        end
+
+        it "returns no results if no shards are searched after all cached rollover indices are deleted" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          expect(query1.search_index_expression.to_s).to eq("widgets_rollover__*")
+
+          expect {
+            expect(router.msearch([query1]).fetch(query1).documents).to eq([])
+          }.to log_warning(a_string_including("No shards", "widgets_rollover__*", "main", "cached rollover indices"))
+        end
+
+        it "returns no results if a search that excludes a cached rollover index queries no shards" do
           allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
             empty_response,
             no_shards_searched_response
           ])
 
           query_excluding_indices = query2.merge_with(client_filters: [{"created_at" => {"gte" => "2025-01-01T00:00:00Z"}}])
-          expect(query_excluding_indices.search_index_expression).to eq("widgets_rollover__*,-widgets_rollover__2024")
+          expect(query_excluding_indices.search_index_expression.to_s).to eq("widgets_rollover__*,-widgets_rollover__2024")
 
-          responses_by_query = router.msearch([query1, query_excluding_indices])
-          expect(responses_by_query.values.map(&:documents)).to eq [[], []]
+          expect {
+            responses_by_query = router.msearch([query1, query_excluding_indices])
+            expect(responses_by_query.values.map(&:documents)).to eq [[], []]
+          }.to log_warning(a_string_including(query_excluding_indices.search_index_expression.to_s))
+
+          expect(main_datastore_client).to have_received(:msearch).with(a_hash_including(body: [
+            {index: "widgets_rollover__*", ignore_unavailable: true},
+            anything,
+            {index: "widgets_rollover__*,-widgets_rollover__2024", ignore_unavailable: true},
+            anything
+          ]))
+        end
+
+        it "returns no results without warning when the filter excludes every cached index" do
+          allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [
+            no_shards_searched_response
+          ])
+
+          query = query1.merge_with(client_filters: [{"created_at" => {"gte" => "2026-01-01T00:00:00Z"}}])
+          expect(query.search_index_expression.to_s).to eq("widgets_rollover__*,-widgets_rollover__2024,-widgets_rollover__2025")
+
+          expect {
+            expect(router.msearch([query]).fetch(query).documents).to eq([])
+          }.to avoid_logging_warnings
+        end
+
+        context "when the filter excludes every cached index of only one of two rollover index definitions" do
+          before do
+            allow(main_datastore_client).to receive(:list_indices_matching).with("gadgets_rollover__*").and_return(["gadgets_rollover__2026"])
+            allow(main_datastore_client).to receive(:msearch).and_return("took" => 10, "responses" => [no_shards_searched_response])
+          end
+
+          it "warns when both definitions are searched" do
+            expect {
+              router.msearch([new_widgets_and_gadgets_query])
+            }.to log_warning(a_string_including("gadgets_rollover__*"))
+          end
+
+          it "does not warn when a `__typename` filter narrows the search to the fully excluded definition" do
+            expect {
+              router.msearch([new_widgets_and_gadgets_query({"__typename" => {"equal_to_any_of" => ["Widget"]}})])
+            }.to avoid_logging_warnings
+          end
+
+          def new_widgets_and_gadgets_query(*filters)
+            datastore_query_builder.new_query(
+              initial_search_index_definitions: graphql.datastore_core.index_definitions_by_name.fetch_values("widgets", "gadgets"),
+              client_filters: [{"created_at" => {"gte" => "2026-01-01T00:00:00Z"}}, *filters],
+              requested_fields: ["id"]
+            )
+          end
         end
 
         it "logs warning if a query has failed shards" do
@@ -399,6 +525,13 @@ module ElasticGraph
           }.merge(args)
 
           datastore_query_builder.with(default_page_size: default_page_size).new_query(**options)
+        end
+
+        def new_non_rollover_widgets_query
+          datastore_query_builder.new_query(
+            initial_search_index_definitions: [graphql.datastore_core.index_definitions_by_name.fetch("non_rollover_widgets")],
+            requested_fields: ["id"]
+          )
         end
       end
 

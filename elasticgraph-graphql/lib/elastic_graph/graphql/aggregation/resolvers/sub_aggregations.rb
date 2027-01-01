@@ -33,18 +33,22 @@ module ElasticGraph
               parent_queries: parent_queries,
               schema: schema,
               field_path: new_field_path
-            ) { extract_buckets(sub_agg_key, args) }
+            ) { extract_buckets(sub_agg_key, sub_agg_query, args) }
           end
 
           private
 
-          def extract_buckets(aggregation_field_path, args)
+          def extract_buckets(aggregation_field_path, sub_agg_query, args)
             # When the client passes `first: 0`, we omit the sub-aggregation from the query body entirely,
             # and it won't be in `sub_aggs_by_agg_key`. Instead, we can just return an empty list of buckets.
             return [] if args[schema.element_names.first] == 0
 
             sub_agg_key = Key.encode(parent_queries.map(&:name) + [aggregation_field_path])
-            sub_agg = Support::HashUtil.verbose_fetch(sub_aggs_by_agg_key, sub_agg_key)
+
+            # The parent bucket has no sub-aggregation when the datastore searched no shards, which happens
+            # when every index the query targets has been deleted.
+            return empty_buckets_for(sub_agg_query) unless (sub_agg = sub_aggs_by_agg_key[sub_agg_key])
+
             meta = sub_agg.fetch("meta")
 
             # When the sub-aggregation node of the GraphQL query has a `filter` argument, the direct sub-aggregation returned by
@@ -67,6 +71,14 @@ module ElasticGraph
 
               [SINGLETON_BUCKET_DEFAULTS.merge(singleton_bucket)]
             end
+          end
+
+          # Returns the buckets that the datastore reports for `sub_agg_query` over zero documents.
+          def empty_buckets_for(sub_agg_query)
+            return [] unless sub_agg_query.groupings.empty?
+
+            empty_computation_results = RelayConnectionBuilder.empty_computation_results_for(sub_agg_query)
+            [SINGLETON_BUCKET_DEFAULTS.merge("doc_count" => 0).merge(empty_computation_results)]
           end
 
           BUCKET_ADAPTERS = [CompositeGroupingAdapter, NonCompositeGroupingAdapter].to_h do |adapter|

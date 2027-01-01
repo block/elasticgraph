@@ -118,7 +118,7 @@ module ElasticGraph
           ]
         end
 
-        it "resolves `count`, `aggregated_values` and `grouped_by` fields for a completely empty response that we get querying a rollover index pattern and no concrete indexes yet exist that match the pattern" do
+        it "resolves no nodes for a grouped query that gets a completely empty response, which the datastore returns when no concrete index matches the rollover index pattern" do
           response = resolve_target_nodes(<<~QUERY, aggs: nil)
             target: widget_aggregations {
               nodes {
@@ -142,23 +142,10 @@ module ElasticGraph
             }
           QUERY
 
-          expect(response).to eq [{
-            "grouped_by" => {
-              "name" => nil,
-              "options" => {
-                "color" => nil,
-                "size" => nil
-              }
-            },
-            "count" => 0,
-            "aggregated_values" => {
-              "amount_cents" => {"exact_sum" => 0},
-              "cost" => {"amount_cents" => {"exact_max" => nil}}
-            }
-          }]
+          expect(response).to eq []
         end
 
-        it "resolves `count`, `aggregated_values` and `grouped_by` fields for a completely empty response when field aliases are used" do
+        it "resolves `count` and `aggregated_values` fields for an ungrouped query that gets a completely empty response when field aliases are used" do
           response = resolve_target_nodes(<<~QUERY, aggs: nil)
             target: widget_aggregations {
               nodes {
@@ -170,26 +157,11 @@ module ElasticGraph
                     amount_cents { exact_max }
                   }
                 }
-
-                grouped_by {
-                  nm: name
-                  opt: options {
-                    c: color
-                    s: size
-                  }
-                }
               }
             }
           QUERY
 
           expect(response).to eq [{
-            "grouped_by" => {
-              "nm" => nil,
-              "opt" => {
-                "c" => nil,
-                "s" => nil
-              }
-            },
             "count" => 0,
             "aggregated_values" => {
               "ac" => {"exact_sum" => 0},

@@ -13,7 +13,7 @@ module ElasticGraph
       def narrowed_search_index_definitions: () -> ::Array[DatastoreCore::_IndexDefinition]
       def shard_routing_values: () -> ::Array[::String]?
       def merge_with: (**untyped) -> DatastoreQuery
-      def search_index_expression: () -> ::String
+      def search_index_expression: () -> IndexExpression
       def with: (**untyped) -> DatastoreQuery
       def effective_size: () -> ::Integer
 

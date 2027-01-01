@@ -40,6 +40,13 @@ module ElasticGraph
             )
           end
 
+          # Returns the results that the datastore reports for the computations of `query` over zero documents.
+          def self.empty_computation_results_for(query)
+            query.computations.to_h do |computation|
+              [computation.key(aggregation_name: query.name), computation.function_adapter.empty_bucket_result]
+            end
+          end
+
           private_class_method def self.raw_nodes_for(query, parent_queries, schema, field_path)
             # The `DecodedCursor::SINGLETON` is a special case, so handle it here.
             return [] if query.paginator.paginated_from_singleton_cursor?
@@ -56,24 +63,25 @@ module ElasticGraph
           end
 
           private_class_method def self.extract_buckets_from(search_response, for_query:)
-            search_response.aggregations.dig(
-              for_query.name,
-              "buckets"
-            ) || [build_bucket(for_query, search_response)]
+            buckets = search_response.aggregations.dig(for_query.name, "buckets")
+            return buckets if buckets
+
+            # A grouped query gets no `buckets` when the response has no `aggregations`. That happens when the
+            # datastore searched no shards (every index the query targets has been deleted), and when the query
+            # is not sent to the datastore (for example, a `_typename` filter matches no type).
+            return [] unless for_query.groupings.empty?
+
+            [build_bucket(for_query, search_response)]
           end
 
           private_class_method def self.build_bucket(query, response)
             defaults = {
-              "key" => query.groupings.to_h { |g| [g.key, nil] },
+              "key" => {}, # : ::Hash[::String, untyped]
               "doc_count" => response.total_document_count(default: 0)
             }
 
-            empty_bucket_computations = query.computations.to_h do |computation|
-              [computation.key(aggregation_name: query.name), computation.function_adapter.empty_bucket_result]
-            end
-
             defaults
-              .merge(empty_bucket_computations)
+              .merge(empty_computation_results_for(query))
               .merge(response.aggregations)
           end
         end

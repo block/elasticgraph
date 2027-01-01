@@ -159,7 +159,7 @@ module ElasticGraph
         end
       end
 
-      # Returns an index_definition expression string to use for searches. This string can specify
+      # Returns the `IndexExpression` to use for searches. Its string form can specify
       # multiple indices, use wildcards, etc. For info about what is supported, see:
       # https://www.elastic.co/guide/en/elasticsearch/reference/current/multi-index.html
       def search_index_expression
@@ -167,13 +167,22 @@ module ElasticGraph
           all_filters,
           narrowed_search_index_definitions,
           # When we have aggregations, we must require indices to search. When we search no indices, the datastore does not return
-          # the standard aggregations response structure, which causes problems.
+          # the standard aggregations response structure.
           require_indices: !aggregations_datastore_body.empty?
-        ).to_s
+        )
       end
 
-      def excluding_indices?
-        search_index_expression.split(",").any? { |expr| expr.start_with?("-") }
+      # Explains why the datastore searched no shards for this query, given that the query was sent to the datastore:
+      #
+      # - `:indices_not_configured`: a targeted index definition has no cached rollover indices.
+      # - `:all_indices_excluded`: the filters exclude every cached rollover index, so this is expected.
+      # - `:indices_deleted`: the search should have hit a cached rollover index.
+      def no_shards_searched_reason
+        cached_indices_by_def = narrowed_search_index_definitions.map(&:known_related_query_rollover_indices)
+        return :indices_not_configured if cached_indices_by_def.any?(&:empty?)
+
+        cached_names = cached_indices_by_def.flatten.map(&:index_expression_for_search)
+        (cached_names - search_index_expression.names_to_exclude.to_a).empty? ? :all_indices_excluded : :indices_deleted
       end
 
       # Returns the name of the datastore cluster as a String where this query should be sent.
@@ -239,7 +248,14 @@ module ElasticGraph
       end
 
       def to_datastore_msearch_header
-        @to_datastore_msearch_header ||= {index: search_index_expression, routing: shard_routing_values&.join(",")}.compact
+        @to_datastore_msearch_header ||= {
+          index: search_index_expression.to_s,
+          # A cached rollover index may have been deleted. OpenSearch rejects both naming and excluding
+          # such an index without this flag. `allow_no_indices` only covers unmatched patterns.
+          # See https://github.com/block/elasticgraph/issues/589.
+          ignore_unavailable: true,
+          routing: shard_routing_values&.join(",")
+        }.compact
       end
 
       # `DatastoreQuery` objects are used as keys in a hash. Computing `#hash` can be expensive (given how many fields

@@ -37,7 +37,8 @@ module ElasticGraph
 
           private
 
-          def extract_buckets: (::String, ::Hash[::String, untyped]) -> ::Array[::Hash[::String, untyped]]
+          def extract_buckets: (::String, Query, ::Hash[::String, untyped]) -> ::Array[::Hash[::String, untyped]]
+          def empty_buckets_for: (Query) -> ::Array[::Hash[::String, untyped]]
 
           BUCKET_ADAPTERS: ::Hash[::String, groupingAdapter]
           SINGLETON_BUCKET_DEFAULTS: ::Hash[::String, untyped]

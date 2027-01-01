@@ -92,7 +92,7 @@ module ElasticGraph
             end
 
           DatastoreResponse::SearchResponse.synthesize_from_ids(
-            query.search_index_expression,
+            query.search_index_expression.to_s,
             sorted_ids.first(pagination.fetch(:size)),
             decoded_cursor_factory: query.send(:decoded_cursor_factory)
           )
