@@ -1,4 +1,4 @@
-# Copyright 2024 - 2026 Block, Inc.
+# Copyright 2024 - 2027 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -23,9 +23,11 @@ module ElasticGraph
       class SourcedFromUpdateTargetsResolver
         def initialize(schema_def_state)
           @schema_def_state = schema_def_state
+          @subtype_targets = {}
         end
 
-        # Returns a map of source type name → update targets that should be triggered by that type's events.
+        # Keep the declared sources for formats that publish an abstract wrapper. Concrete events
+        # also trigger targets declared against the interfaces and unions they belong to.
         def resolve
           sourced_field_errors = [] # : ::Array[::String]
           relationship_errors = [] # : ::Array[::String]
@@ -40,9 +42,11 @@ module ElasticGraph
 
           raise_if_errors(sourced_field_errors, relationship_errors)
 
-          type_names_and_update_targets
+          declared = type_names_and_update_targets
             .group_by(&:first)
             .transform_values { |pairs| pairs.map(&:last) }
+
+          [declared, declared.merge(@subtype_targets) { |_, direct, inherited| direct | inherited }]
         end
 
         private
@@ -92,17 +96,67 @@ module ElasticGraph
         end
 
         def resolve_top_level_update_target(object_type, resolved_relationship, sourced_fields)
-          top_level_update_target_resolver = TopLevelUpdateTargetResolver.new(
-            object_type: object_type,
-            resolved_relationship: resolved_relationship,
-            sourced_fields: sourced_fields,
-            field_path_resolver: @schema_def_state.field_path_resolver
+          resolve_for_source(resolved_relationship.related_type, sourced_fields) do |source|
+            target, errors = TopLevelUpdateTargetResolver.new(
+              object_type: object_type,
+              resolved_relationship: resolved_relationship.with(related_type: source),
+              sourced_fields: sourced_fields,
+              field_path_resolver: @schema_def_state.field_path_resolver
+            ).resolve
+            errors.each { |error| yield :sourced_field, error }
+            target
+          end
+        end
+
+        # Resolve paths on each concrete source: two members can map the same public field to
+        # different index names. A union member without the inbound key cannot update this relationship.
+        def resolve_for_source(source, sourced_fields)
+          target = yield source
+          return unless target
+
+          if source.abstract?
+            abstract_source = (_ = source) # : Mixins::HasSubtypes
+            abstract_source.recursively_resolve_subtypes.uniq.each do |subtype|
+              if (concrete_target = resolve_for_subtype(subtype, target, sourced_fields) { yield subtype })
+                (@subtype_targets[subtype.name] ||= []) << concrete_target
+              end
+            end
+          end
+
+          [source.name, target]
+        end
+
+        # The union exposes fields from all its members. Only register a target when this
+        # particular member can identify the document and any embedded list elements.
+        def resolve_for_subtype(subtype, target, sourced_fields)
+          paths = @schema_def_state.field_path_resolver
+          return unless paths.resolve_public_path(subtype, "id") { true }
+          return unless (key = paths.resolve_public_path(subtype, target.id_source) { true })
+
+          sourced_fields.each do |field|
+            source = field.source # : SchemaElements::FieldSource
+            return nil unless paths.resolve_public_path(subtype, source.field_path) { true }
+          end
+
+          identifiers = target.sourced_from_nested_params.path_identifier_params.keys.to_h do |name|
+            path = paths.resolve_public_path(subtype, name) { true }
+            return nil unless path
+
+            [name, SchemaArtifacts::RuntimeMetadata::DynamicParam.new(source_path: path.path_in_index, cardinality: :one)]
+          end
+
+          concrete = yield
+          return unless concrete
+          return if target.routing_value_source && !concrete.routing_value_source
+          return if target.rollover_timestamp_value_source && !concrete.rollover_timestamp_value_source
+
+          concrete.with(
+            id_source: key.path_in_index,
+            sourced_from_nested_params: SchemaArtifacts::RuntimeMetadata::SourcedFromNestedParams.new(
+              field_params: concrete.sourced_from_nested_params.field_params,
+              path_identifier_params: identifiers
+            )
           )
-
-          update_target, errors = top_level_update_target_resolver.resolve
-          errors.each { |error| yield :sourced_field, error }
-
-          [resolved_relationship.related_type.name, update_target] if update_target
         end
 
         def group_sourced_fields_by_relationship_name(object_type)
@@ -138,19 +192,18 @@ module ElasticGraph
         end
 
         def resolve_nested_update_target(object_type, sourced_fields, resolved_chain)
-          nested_update_target_resolver = NestedUpdateTargetResolver.new(
-            object_type: object_type,
-            sourced_fields: sourced_fields,
-            resolved_chain: resolved_chain,
-            field_path_resolver: @schema_def_state.field_path_resolver,
-            schema_def_state: @schema_def_state
-          )
-
-          update_target, errors = nested_update_target_resolver.resolve
-          errors.each { |error| yield :sourced_field, error }
-
-          # The update target lives on the source type — its events drive updates to the nested element.
-          [resolved_chain.leaf_relationship.related_type.name, update_target] if update_target
+          related_type = @schema_def_state.object_types_by_name.fetch(resolved_chain.leaf_relationship.related_type.unwrap_non_null.name)
+          resolve_for_source(related_type, sourced_fields) do |source|
+            target, errors = NestedUpdateTargetResolver.new(
+              object_type: object_type,
+              sourced_fields: sourced_fields,
+              resolved_chain: resolved_chain,
+              field_path_resolver: @schema_def_state.field_path_resolver,
+              related_type: source
+            ).resolve
+            errors.each { |error| yield :sourced_field, error }
+            target
+          end
         end
 
         def raise_if_errors(sourced_field_errors, relationship_errors)

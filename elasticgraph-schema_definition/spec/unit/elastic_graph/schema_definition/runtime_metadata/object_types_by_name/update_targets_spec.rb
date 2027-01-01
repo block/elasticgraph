@@ -1,4 +1,4 @@
-# Copyright 2024 - 2026 Block, Inc.
+# Copyright 2024 - 2027 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -1339,6 +1339,45 @@ module ElasticGraph
         end
 
         describe "nested `sourced_from` update targets" do
+          it "resolves the root and list identifiers on each concrete source of a union" do
+            types = object_types_by_name do |s|
+              s.object_type "Team" do |t|
+                t.field "id", "ID!"
+                t.field("players", "[Player!]!") { |f| f.mapping type: "object" }
+                t.relates_to_many "statLines", "StatLine", via: "teamId", dir: :in, indexing_only: true
+                t.index("teams") { |i| i.has_had_multiple_sources! }
+              end
+
+              s.object_type "Player" do |t|
+                t.field "id", "ID!"
+                t.field("goals", "Int") { |f| f.sourced_from "statLine", "goals" }
+                t.relates_to_one "statLine", "StatLine", via: "playerId", dir: :in, indexing_only: true do |r|
+                  r.parent_relationship "Team", "statLines"
+                end
+              end
+
+              s.union_type "StatLine" do |t|
+                t.subtype "PlayerStats"
+                t.subtype "TeamStats"
+              end
+
+              %w[PlayerStats TeamStats].each do |name|
+                s.object_type name do |t|
+                  t.field "id", "ID!"
+                  t.field "teamId", "ID", name_in_index: "team_key"
+                  t.field "playerId", "ID", name_in_index: "player_key" if name == "PlayerStats"
+                  t.field "goals", "Int"
+                  t.index name.downcase
+                end
+              end
+            end
+
+            expect(nested_update_targets_by_relationship(types.fetch("TeamStats"))).to be_empty
+            target = nested_update_targets_by_relationship(types.fetch("PlayerStats")).fetch("players.statLine")
+            expect(target.id_source).to eq "team_key"
+            expect(target.sourced_from_nested_params.path_identifier_params.fetch("playerId").source_path).to eq "player_key"
+          end
+
           it "dumps a nested update target on the source type, keyed by the qualified relationship" do
             expect_statline_update_target_with(nested_sourced_from_schema)
           end

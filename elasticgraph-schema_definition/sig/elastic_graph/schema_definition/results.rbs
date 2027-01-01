@@ -24,11 +24,14 @@ module ElasticGraph
       @no_circular_dependencies: bool?
       @field_path_resolver: SchemaElements::FieldPath::Resolver?
       @derived_indexing_type_names: ::Set[::String]?
-      @sourced_update_targets_by_source_type_name: ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]?
 
       STATIC_SCRIPT_REPO: Scripting::FileSystemRepository
 
       private
+
+      @resolved_source_targets: [Indexing::sourceTargets, Indexing::sourceTargets]?
+      def resolved_source_targets: () -> [Indexing::sourceTargets, Indexing::sourceTargets]
+      def ingestible_types_for: (Indexing::sourceTargets) -> ::Hash[::String, indexableType]
 
       def generate_datastore_config: () -> ::Hash[::String, untyped]
       def build_dynamic_scripts: () -> ::Array[Scripting::Script]

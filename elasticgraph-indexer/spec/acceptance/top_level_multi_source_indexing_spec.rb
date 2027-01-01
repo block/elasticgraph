@@ -1,4 +1,4 @@
-# Copyright 2024 - 2026 Block, Inc.
+# Copyright 2024 - 2027 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -6,9 +6,11 @@
 #
 # frozen_string_literal: true
 
+require "elastic_graph/json_ingestion/indexer"
+
 module ElasticGraph
   RSpec.describe "Top-level multi-source indexing", :factories, :capture_logs do
-    for_each_ingestion_format do
+    for_each_ingestion_format do |format|
       it "ingests data from multiple source types into a single document, regardless of the ingestion order" do
         options = build(:widget_options, size: "LARGE")
         usd_10 = build(:money, currency: "USD", amount_cents: 10)
@@ -189,6 +191,59 @@ module ElasticGraph
           .msearch(body: [{index: "component_designs*"}, {query: {match_all: {}}}])
           .dig("responses", 0, "hits", "hits")
         expect(design_hits).to eq []
+      end
+
+      context "with an abstract, non-indexed source", if: format == :json do
+        [:interface, :union].each do |kind|
+          it "updates the destination from a concrete #{kind} member" do
+            artifacts = generate_schema_artifacts do |s|
+              s.object_type "Component" do |t|
+                t.field "id", "ID!"
+                t.relates_to_one "design", "ComponentDesign", via: "component_id", dir: :in, indexing_only: true
+                t.field "designer_name", "String" do |f|
+                  f.sourced_from "design", "designer_name"
+                end
+                t.index "components" do |i|
+                  i.has_had_multiple_sources!
+                end
+              end
+
+              if kind == :interface
+                s.interface_type "ComponentDesign" do |t|
+                  t.field "id", "ID!"
+                  t.field "component_id", "ID"
+                  t.field "designer_name", "String"
+                end
+              else
+                s.union_type "ComponentDesign" do |t|
+                  t.subtype "InternalDesign"
+                  t.subtype "ExternalDesign"
+                end
+              end
+
+              %w[InternalDesign ExternalDesign].each do |name|
+                s.object_type name do |t|
+                  t.implements "ComponentDesign" if kind == :interface
+                  t.field "id", "ID!"
+                  t.field "component_id", "ID"
+                  t.field "designer_name", "String", name_in_index: "#{name.downcase}_designer"
+                end
+              end
+            end
+
+            envelope = artifacts.current_public_json_schema.fetch("$defs").fetch(EVENT_ENVELOPE_JSON_SCHEMA_NAME)
+            expect(envelope.dig("properties", "type", "enum")).to contain_exactly("Component", "InternalDesign", "ExternalDesign")
+
+            json_indexer = JSONIngestion::Indexer.new(build_indexer(schema_artifacts: artifacts))
+            %w[InternalDesign ExternalDesign].each_with_index do |type, i|
+              event = build_upsert_event_hash(:component_design, id: "d#{i}", component_id: "c#{i}", designer_name: "Alice", __json_schema_version: 1)
+                .merge("type" => type)
+              json_indexer.process(::JSON.generate(event), refresh_indices: true)
+
+              expect(component_source("c#{i}")).to include("designer_name" => "Alice")
+            end
+          end
+        end
       end
 
       it "is compatible with custom shard routing and rollover indices, so long as `equivalent_field` is used on the schema definition" do

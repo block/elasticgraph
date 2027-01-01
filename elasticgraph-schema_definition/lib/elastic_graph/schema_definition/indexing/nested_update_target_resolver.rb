@@ -1,4 +1,4 @@
-# Copyright 2024 - 2026 Block, Inc.
+# Copyright 2024 - 2027 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -28,13 +28,13 @@ module ElasticGraph
           sourced_fields:,
           resolved_chain:,
           field_path_resolver:,
-          schema_def_state:
+          related_type:
         )
           @object_type = object_type
           @sourced_fields = sourced_fields
           @resolved_chain = resolved_chain
           @field_path_resolver = field_path_resolver
-          @schema_def_state = schema_def_state
+          @related_type = related_type
         end
 
         # Resolves the chain and `sourced_fields` into an `UpdateTarget` on the root indexed type,
@@ -78,8 +78,8 @@ module ElasticGraph
 
         private
 
-        # @dynamic object_type, sourced_fields, resolved_chain, field_path_resolver, schema_def_state
-        attr_reader :object_type, :sourced_fields, :resolved_chain, :field_path_resolver, :schema_def_state
+        # @dynamic object_type, sourced_fields, resolved_chain, field_path_resolver, related_type
+        attr_reader :object_type, :sourced_fields, :resolved_chain, :field_path_resolver, :related_type
 
         # The leaf relationship the chain was resolved from — the one backing this type's `sourced_from` fields.
         def relationship
@@ -96,10 +96,6 @@ module ElasticGraph
 
         def root_index
           resolved_chain.root_index
-        end
-
-        def related_type
-          @related_type ||= schema_def_state.object_types_by_name.fetch(relationship.related_type.unwrap_non_null.name)
         end
 
         # Applies validations on the relationships backing nested `sourced_from` fields. Only the leaf must be

@@ -1,16 +1,21 @@
 module ElasticGraph
   module SchemaDefinition
     module Indexing
+      type sourceTargets = ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
+
       class SourcedFromUpdateTargetsResolver
         @schema_def_state: State
+        @subtype_targets: sourceTargets
 
         def initialize: (State) -> void
-        def resolve: () -> ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
+        def resolve: () -> [sourceTargets, sourceTargets]
 
         private
 
         @relationship_chain_resolver: RelationshipChainResolver
 
+        def resolve_for_subtype: (indexableType, SchemaArtifacts::RuntimeMetadata::UpdateTarget, ::Array[SchemaElements::Field]) { () -> SchemaArtifacts::RuntimeMetadata::UpdateTarget? } -> SchemaArtifacts::RuntimeMetadata::UpdateTarget?
+        def resolve_for_source: (indexableType, ::Array[SchemaElements::Field]) { (indexableType) -> SchemaArtifacts::RuntimeMetadata::UpdateTarget? } -> [::String, SchemaArtifacts::RuntimeMetadata::UpdateTarget]?
         def resolve_for_type: (indexableType) { (::Symbol, ::String) -> void } -> ::Array[[::String, SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
         def resolve_top_level_update_targets: (indexableType) { (::Symbol, ::String) -> void } -> ::Array[[::String, SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
         def resolve_nested_update_targets: (indexableType) { (::Symbol, ::String) -> void } -> ::Array[[::String, SchemaArtifacts::RuntimeMetadata::UpdateTarget]]

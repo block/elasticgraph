@@ -1,4 +1,4 @@
-# Copyright 2024 - 2026 Block, Inc.
+# Copyright 2024 - 2027 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -53,15 +53,7 @@ module ElasticGraph
       #
       # @private
       def ingestible_types_by_name
-        @ingestible_types_by_name ||= begin
-          source_type_names = sourced_update_targets_by_source_type_name.keys.to_set
-
-          state.object_types_by_name.select do |name, type|
-            indexed = type.abstract? ? type.has_own_index_def? : type.root_document_type?
-            (indexed || source_type_names.include?(name)) &&
-              !derived_indexing_type_names.include?(name)
-          end
-        end
+        @ingestible_types_by_name ||= ingestible_types_for(resolved_source_targets.first)
       end
 
       # @private
@@ -75,10 +67,21 @@ module ElasticGraph
 
       # @private
       def sourced_update_targets_by_source_type_name
-        @sourced_update_targets_by_source_type_name ||= Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
+        resolved_source_targets.last
       end
 
       private
+
+      def resolved_source_targets
+        @resolved_source_targets ||= Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
+      end
+
+      def ingestible_types_for(source_targets)
+        state.object_types_by_name.select do |name, type|
+          indexed = type.abstract? ? type.has_own_index_def? : type.root_document_type?
+          (indexed || source_targets.key?(name)) && !derived_indexing_type_names.include?(name)
+        end
+      end
 
       def after_initialize
         # Record that we are now generating results so that caching can kick in.

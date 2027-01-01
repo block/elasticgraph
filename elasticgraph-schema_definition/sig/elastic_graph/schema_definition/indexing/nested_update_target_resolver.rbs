@@ -7,7 +7,7 @@ module ElasticGraph
           sourced_fields: ::Array[SchemaElements::Field],
           resolved_chain: ResolvedRelationshipChain,
           field_path_resolver: SchemaElements::FieldPath::Resolver,
-          schema_def_state: State,
+          related_type: indexableType,
         ) -> void
 
         def resolve: () -> [SchemaArtifacts::RuntimeMetadata::UpdateTarget?, ::Array[::String]]
@@ -18,10 +18,7 @@ module ElasticGraph
         attr_reader sourced_fields: ::Array[SchemaElements::Field]
         attr_reader field_path_resolver: SchemaElements::FieldPath::Resolver
         attr_reader resolved_chain: ResolvedRelationshipChain
-        attr_reader schema_def_state: State
-
-        @related_type: indexableType
-        def related_type: () -> indexableType
+        attr_reader related_type: indexableType
 
         def relationship: () -> SchemaElements::Relationship
         def root_relationship: () -> SchemaElements::Relationship
