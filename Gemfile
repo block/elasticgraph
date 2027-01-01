@@ -12,7 +12,7 @@ source "https://rubygems.org", cooldown: 7
 group :development do
   gem "aws_lambda_ric", "~> 3.2", ">= 3.2.1"
   # graphql-c_parser is no longer a hard dependency, but we include it here for faster CI tests
-  gem "graphql-c_parser", "~> 1.2", platforms: :ruby
+  gem "graphql-c_parser", "~> 1.2", ">= 1.2.3", platforms: :ruby
   # Vendors precompiled `protoc` binaries, so neither CI nor contributors need a system `protoc` install.
   gem "grpc-tools", "~> 1.86"
   gem "benchmark-ips", "~> 2.15", ">= 2.15.1"
@@ -23,7 +23,7 @@ group :development do
   gem "flatware-rspec", "~> 2.4", platforms: :ruby, github: "briandunn/flatware", ref: "5fbccda334ca44ee34f1f9800b037067ad0afc4d"
   gem "httpx", "~> 1.10"
   gem "memory_profiler", "~> 1.1"
-  gem "nokogiri", "~> 1.19"
+  gem "nokogiri", "~> 1.19", ">= 1.19.8"
   gem "method_source", "~> 1.1"
   gem "rack-test", "~> 2.3"
   gem "rspec", "~> 3.13", ">= 3.13.2"
@@ -57,7 +57,7 @@ group :site do
     gem "html-proofer", "~> 5.2", ">= 5.2.3"
     gem "jekyll", "~> 4.4", ">= 4.4.1"
     gem "redcarpet", "~> 3.6", ">= 3.6.1"
-    gem "yard", "~> 0.9"
+    gem "yard", "~> 0.9", ">= 0.9.47"
     gem "yard-doctest", "~> 0.1", ">= 0.1.17"
     gem "yard-markdown", "~> 0.11"
     # Pin to a GitHub SHA until Ruby 4.1 support has been released: `eventmachine` 1.2.7 (used by `jekyll`
