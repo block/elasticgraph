@@ -65,8 +65,8 @@ PATH
   specs:
     elasticgraph-elasticsearch (1.2.1.pre)
       elasticgraph-support (= 1.2.1.pre)
-      elasticsearch (~> 9.5)
-      faraday (~> 2.15, >= 2.15.1)
+      elasticsearch (~> 9.6)
+      faraday (~> 2.17)
       faraday-retry (~> 2.4)
 
 PATH
@@ -159,7 +159,7 @@ PATH
   specs:
     elasticgraph-opensearch (1.2.1.pre)
       elasticgraph-support (= 1.2.1.pre)
-      faraday (~> 2.15, >= 2.15.1)
+      faraday (~> 2.17)
       faraday-retry (~> 2.4)
       opensearch-ruby (~> 3.4)
 
@@ -317,13 +317,13 @@ GEM
     csv (3.3.7)
     diff-lcs (1.6.2)
     drb (2.2.3)
-    elastic-transport (8.6.0)
+    elastic-transport (8.6.2)
       faraday (< 3)
       multi_json
-    elasticsearch (9.5.0)
+    elasticsearch (9.6.0)
       elastic-transport (~> 8.3)
-      elasticsearch-api (= 9.5.0)
-    elasticsearch-api (9.5.0)
+      elasticsearch-api (= 9.6.0)
+    elasticsearch-api (9.6.0)
       base64
       multi_json
     em-websocket (0.5.3)
@@ -338,7 +338,7 @@ GEM
       activesupport (>= 6.1.0)
     faker (3.8.0)
       i18n (>= 1.8.11, < 2)
-    faraday (2.15.1)
+    faraday (2.17.0)
       faraday-net_http (>= 2.0, < 3.6)
       json
       logger
@@ -467,7 +467,7 @@ GEM
     multi_json (1.21.2)
     multi_json (1.21.2-java)
       concurrent-ruby (~> 1.2)
-    net-http (0.10.0)
+    net-http (0.11.1)
       net-protocol (>= 0.3.0)
       uri (>= 0.11.1)
     net-protocol (0.4.0)
@@ -661,7 +661,7 @@ GEM
     tzinfo (2.0.6)
       concurrent-ruby (~> 1.0)
     unicode-display_width (2.6.0)
-    uri (1.1.2)
+    uri (1.1.4)
     vcr (6.4.1)
     webrick (1.9.2)
     yard (0.9.45)
@@ -791,7 +791,7 @@ CHECKSUMS
   csv (3.3.7) sha256=15a3f16f6628da8664d455eb634e7f22031bcf53044923caf56975109e71b9f8
   diff-lcs (1.6.2) sha256=9ae0d2cba7d4df3075fe8cd8602a8604993efc0dfa934cff568969efb1909962
   drb (2.2.3) sha256=0b00d6fdb50995fe4a45dea13663493c841112e4068656854646f418fda13373
-  elastic-transport (8.6.0) sha256=537057fae7c52a6536105d11c990c4155256a00c3507bbeb31af4258f298a714
+  elastic-transport (8.6.2) sha256=fd557f7559052d7d5424d3ab63b682c0d38dd45182e3161db23ed9ed570c7b27
   elasticgraph (1.2.1.pre)
   elasticgraph-admin (1.2.1.pre)
   elasticgraph-admin_lambda (1.2.1.pre)
@@ -818,8 +818,8 @@ CHECKSUMS
   elasticgraph-support (1.2.1.pre)
   elasticgraph-warehouse (1.2.1.pre)
   elasticgraph-warehouse_lambda (1.2.1.pre)
-  elasticsearch (9.5.0) sha256=46b7e4a56e93128c1f55ea579f97f377b6dc78b8bcc61cd3a52c6c7a36a1b0c2
-  elasticsearch-api (9.5.0) sha256=b98679e3f9635f5d3b578fa7600128ec595ae25af3c71d30394e1f1526b6c4d7
+  elasticsearch (9.6.0) sha256=401d489f2e8ebc6fcb76973711b84000204ddfa3eaeff158c41cc424d5f12a01
+  elasticsearch-api (9.6.0) sha256=1ec568f776ddd807387120f3975df4a7d9cbd5fed4a6a76f01c76416bd8a8a0d
   em-websocket (0.5.3) sha256=f56a92bde4e6cb879256d58ee31f124181f68f8887bd14d53d5d9a292758c6a8
   erb (6.0.7) sha256=c5ca6dc25b0ef974a44dc8f59fe847577122483b1968a38dec305c60bf91ee92
   erb (6.0.7-java) sha256=ef8339f928aa33be9205534be19e9c0daf310c4cc4eb85fd409141c094c57d61
@@ -827,7 +827,7 @@ CHECKSUMS
   eventmachine (1.3.0.dev.1)
   factory_bot (6.6.0) sha256=1fc1b3b5620ec980a6a27aec1b6ec8c250ca82962e970e8a40f93e8d388d4b89
   faker (3.8.0) sha256=c147b308df73a90f27a4fc84f18d4c22ef0ad9c2a64b2b61c86fd0ca71753efc
-  faraday (2.15.1) sha256=8708154deda739c5e86cc42b74960e23e8491fce0eba9e11639a6a34b1ac288f
+  faraday (2.17.0) sha256=03133b59bf91442cc161eca7300b5c923024d2f67100b651baf584ce3d6c081d
   faraday-net_http (3.5.0) sha256=2e7094c34e38754ee048cc3df47376f8657005d9375f8473bce1c3b526a22e36
   faraday-retry (2.4.0) sha256=7b79c48fb7e56526faf247b12d94a680071ff40c9fda7cf1ec1549439ad11ebe
   faraday_middleware-aws-sigv4 (1.0.2) sha256=f459e5c6655a5be02a59435236144c5d3b2a1cced7395424a83217184ec93bbc
@@ -887,7 +887,7 @@ CHECKSUMS
   module_methods (1.0.0) sha256=92f28a9254b8c1a7f4e68aa52242ecabdac3343ce41909aac3fcc3bf2ac8ec5e
   multi_json (1.21.2) sha256=245531eaf54bdba57aba515ff08b4503505c5e09911daa89c5a561e2f85bea8e
   multi_json (1.21.2-java) sha256=143420c19317446b3679e853e835625e06bbc4e61e89f6894e0e217ca7dc0e36
-  net-http (0.10.0) sha256=1a2ff6e37a05724973c43f2bf7bf105f59c36a4cd0a7e9b1c021a0a566987c27
+  net-http (0.11.1) sha256=2d9b4c8547220c22943efa35447b324a8f84151a98a15159ff62f608981aac48
   net-protocol (0.4.0) sha256=f9f90c8c6f64794a45160bf422177a336db12809de3beeeaa26b88fcd2e8c853
   nokogiri (1.19.7) sha256=abe94507c54cb18f872777b16bdca4aad32b1abdc4c52fe843f1c80fbdf992b8
   nokogiri (1.19.7-arm-linux-gnu) sha256=7fd1907125691aa89e838cc91161761c758b4e17bb32f0dd9b5515a82cc759af
@@ -970,7 +970,7 @@ CHECKSUMS
   typhoeus (1.8.0) sha256=c196d607908bc3350a191af673c24cf3ce6052c5ab0f6d485e55b3b36a28b421
   tzinfo (2.0.6) sha256=8daf828cc77bcf7d63b0e3bdb6caa47e2272dcfaf4fbfe46f8c3a9df087a829b
   unicode-display_width (2.6.0) sha256=12279874bba6d5e4d2728cef814b19197dbb10d7a7837a869bab65da943b7f5a
-  uri (1.1.2) sha256=89292e98eabbef6248b0a0ed5e7e398e152f83f17560023a6d94a7f492b169fb
+  uri (1.1.4) sha256=06e7fcaad4d0798128e6e083cd41f73fcfcc2e287b69bbcdabd8a61b01dc5099
   vcr (6.4.1) sha256=74870fc87d1bdf1f24e847f57977ac9a5e55cde681f56f1172c7c82dc9f006aa
   webrick (1.9.2) sha256=beb4a15fc474defed24a3bda4ffd88a490d517c9e4e6118c3edce59e45864131
   yard (0.9.45) sha256=52e211493f7cb8a3ebf7e104a25a1e73937a3103092545d34cb88fafebb3dc51
