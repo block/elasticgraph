@@ -20,13 +20,13 @@ jobs:
 
     steps:
       - name: Harden Runner
-        uses: step-security/harden-runner@v2.24.0
+        uses: step-security/harden-runner@v2.24.1
         with:
           egress-policy: audit
 
       - name: Create GitHub Token
         id: create-token
-        uses: actions/create-github-app-token@v3.4.0
+        uses: actions/create-github-app-token@v3.5.0
         with:
           app-id: ${{ secrets.GH_APP_ID }}
           private-key: ${{ secrets.GH_APP_PRIVATE_KEY }}
@@ -42,7 +42,7 @@ jobs:
           token: ${{ steps.create-token.outputs.token }}
 
       - name: Set up Ruby
-        uses: ruby/setup-ruby@v1.351.0
+        uses: ruby/setup-ruby@v1.353.0
         with:
           ruby-version: "4.1"
           bundler-cache: true
