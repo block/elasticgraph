@@ -32,7 +32,7 @@ jobs:
 
     steps:
     - name: Harden Runner
-      uses: step-security/harden-runner@v2.24.0
+      uses: step-security/harden-runner@v2.24.1
       with:
         egress-policy: audit
 
@@ -40,7 +40,7 @@ jobs:
       uses: actions/checkout@v7.0.1
 
     - name: Set up Ruby
-      uses: ruby/setup-ruby@v1.351.0
+      uses: ruby/setup-ruby@v1.353.0
       with:
         ruby-version: "4.1"
         bundler-cache: true # runs 'bundle install' and caches installed gems automatically
@@ -52,7 +52,7 @@ jobs:
 
     - name: Upload artifact
       # Automatically uploads an artifact from the './_site' directory by default
-      uses: actions/upload-pages-artifact@v5.0.0
+      uses: actions/upload-pages-artifact@v5.0.1
       with:
         path: config/site/_site
 
