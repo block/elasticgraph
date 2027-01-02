@@ -12,18 +12,18 @@ source "https://rubygems.org", cooldown: 7
 group :development do
   gem "aws_lambda_ric", "~> 3.2", ">= 3.2.1"
   # graphql-c_parser is no longer a hard dependency, but we include it here for faster CI tests
-  gem "graphql-c_parser", "~> 1.2", platforms: :ruby
+  gem "graphql-c_parser", "~> 1.2", ">= 1.2.3", platforms: :ruby
   # Vendors precompiled `protoc` binaries, so neither CI nor contributors need a system `protoc` install.
-  gem "grpc-tools", "~> 1.85", ">= 1.85.4"
+  gem "grpc-tools", "~> 1.86"
   gem "benchmark-ips", "~> 2.15", ">= 2.15.1"
   gem "coderay", "~> 1.1", ">= 1.1.3"
-  gem "factory_bot", "~> 6.6"
+  gem "factory_bot", "~> 6.7"
   gem "faker", "~> 3.8"
   # Pin to a GitHub SHA until Ruby 4.1 support has been released: https://github.com/briandunn/flatware/pull/129
   gem "flatware-rspec", "~> 2.4", platforms: :ruby, github: "briandunn/flatware", ref: "5fbccda334ca44ee34f1f9800b037067ad0afc4d"
-  gem "httpx", "~> 1.9", ">= 1.9.1"
+  gem "httpx", "~> 1.10"
   gem "memory_profiler", "~> 1.1"
-  gem "nokogiri", "~> 1.19", ">= 1.19.7"
+  gem "nokogiri", "~> 1.19", ">= 1.19.8"
   gem "method_source", "~> 1.1"
   gem "rack-test", "~> 2.3"
   gem "rspec", "~> 3.13", ">= 3.13.2"
@@ -37,7 +37,7 @@ group :development do
   # We are waiting to upgrade to >= 3.5 until standardrb compatibility with rubocop plugins is fixed:
   # https://github.com/standardrb/standard/issues/701
   gem "rubocop-rspec", "~> 3.10.2"
-  gem "simplecov", "~> 1.3", ">= 1.3.2"
+  gem "simplecov", "~> 1.4"
   gem "simplecov-console", "~> 0.9", ">= 0.9.5"
   gem "standard", "~> 1.57.0"
   gem "steep", "~> 2.1.0", platforms: :ruby
@@ -57,9 +57,9 @@ group :site do
     gem "html-proofer", "~> 5.2", ">= 5.2.3"
     gem "jekyll", "~> 4.4", ">= 4.4.1"
     gem "redcarpet", "~> 3.6", ">= 3.6.1"
-    gem "yard", "~> 0.9", ">= 0.9.45"
+    gem "yard", "~> 0.9", ">= 0.9.47"
     gem "yard-doctest", "~> 0.1", ">= 0.1.17"
-    gem "yard-markdown", "~> 0.10"
+    gem "yard-markdown", "~> 0.11"
     # Pin to a GitHub SHA until Ruby 4.1 support has been released: `eventmachine` 1.2.7 (used by `jekyll`
     # via `em-websocket`) fails to compile on Ruby 4.1.
     gem "eventmachine", github: "eventmachine/eventmachine", ref: "e4f55083c576148e97c50cfdb6714b32eff224f6"

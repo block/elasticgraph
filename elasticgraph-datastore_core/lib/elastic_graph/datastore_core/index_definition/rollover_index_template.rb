@@ -182,7 +182,8 @@ module ElasticGraph
         TIME_UNIT_BY_FREQUENCY = {hourly: :hour, daily: :day, monthly: :month, yearly: :year}
 
         def rollover_index_suffix_for_record(record, timestamp_field_path:)
-          timestamp_value = ::DateTime.iso8601(
+          # `DateTime` is deprecated, but unlike `Time.iso8601` it accepts date-only values and assumes UTC.
+          timestamp_value = ::DateTime.iso8601( # steep:ignore DeprecatedReference
             Support::HashUtil.fetch_value_at_path(record, timestamp_field_path.split("."))
           ).to_time
 

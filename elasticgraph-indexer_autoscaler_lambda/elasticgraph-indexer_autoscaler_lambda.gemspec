@@ -43,9 +43,9 @@ Gem::Specification.new do |spec|
 
   spec.add_dependency "elasticgraph-datastore_core", ElasticGraph::VERSION
   spec.add_dependency "elasticgraph-lambda_support", ElasticGraph::VERSION
-  spec.add_dependency "aws-sdk-lambda", "~> 1.216"
-  spec.add_dependency "aws-sdk-sqs", "~> 1.131"
-  spec.add_dependency "aws-sdk-cloudwatch", "~> 1.162.0"
+  spec.add_dependency "aws-sdk-lambda", "~> 1.223"
+  spec.add_dependency "aws-sdk-sqs", "~> 1.135"
+  spec.add_dependency "aws-sdk-cloudwatch", "~> 1.167.0"
 
   spec.add_development_dependency "elasticgraph-elasticsearch", ElasticGraph::VERSION
   spec.add_development_dependency "elasticgraph-opensearch", ElasticGraph::VERSION

@@ -128,7 +128,7 @@ module ElasticGraph
 
         path.split(".").reduce(initial) do |state, name_in_index|
           resolved, descriptors = state
-          field = descriptors.lazy.filter_map { |descriptor| field_for(descriptor, name_in_index) }.first
+          field = descriptors.lazy.filter_map { |descriptor| field_for(descriptor, name_in_index) }.first # : ::Google::Protobuf::FieldDescriptor
           messages = resolved.values.filter_map { |message| concrete(message) }
           values = messages.flat_map { |message| values_at(message, name_in_index) }
           subtype = (field.type == :message) ? field.subtype : nil # : ::Google::Protobuf::Descriptor?
