@@ -1,4 +1,4 @@
-# Copyright 2024 - 2027 Block, Inc.
+# Copyright 2024 - 2026 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -46,14 +46,20 @@ module ElasticGraph
       # @private
       STATIC_SCRIPT_REPO = Scripting::FileSystemRepository.new(::File.join(__dir__.to_s, "scripting", "scripts"))
 
-      # The indexed document types and `sourced_from` source types, excluding derived indexing
-      # types whose documents are built from other types' events. Abstract types are included
-      # when they declare an index or act as a source, but not merely for inheriting an index.
-      # Each ingestion format decides how to represent them.
+      # Indexed types and declared `sourced_from` sources, excluding derived indexing types.
+      # Proto wraps members of source interfaces and unions in the declared source type.
       #
       # @private
       def ingestible_types_by_name
-        @ingestible_types_by_name ||= ingestible_types_for(resolved_source_targets.first)
+        @ingestible_types_by_name ||= ingestible_types_for(resolved_source_targets.by_declared_type)
+      end
+
+      # JSON events identify the concrete type directly, so also include members that
+      # can publish updates through an interface or union.
+      #
+      # @private
+      def ingestible_types_with_subtypes_by_name
+        ingestible_types_for(resolved_source_targets.by_publishable_type)
       end
 
       # @private
@@ -67,7 +73,7 @@ module ElasticGraph
 
       # @private
       def sourced_update_targets_by_source_type_name
-        resolved_source_targets.last
+        resolved_source_targets.by_publishable_type
       end
 
       private

@@ -20,6 +20,7 @@ module ElasticGraph
         attr_reader resolved_chain: ResolvedRelationshipChain
         attr_reader related_type: indexableType
 
+        def path_identifier_params: (::Array[::String]) -> ::Hash[::String, SchemaArtifacts::RuntimeMetadata::DynamicParam]
         def relationship: () -> SchemaElements::Relationship
         def root_relationship: () -> SchemaElements::Relationship
         def root_type: () -> indexableType

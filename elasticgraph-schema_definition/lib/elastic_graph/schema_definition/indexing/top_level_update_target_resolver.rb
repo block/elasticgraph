@@ -47,7 +47,7 @@ module ElasticGraph
           )
           routing_value_source, routing_error = resolve_field_source(UpdateTargetResolverSupport::RoutingSourceAdapter)
           rollover_timestamp_value_source, rollover_timestamp_error = resolve_field_source(UpdateTargetResolverSupport::RolloverTimestampSourceAdapter)
-          equivalent_field_errors = resolved_relationship.relationship.validate_equivalent_fields(field_path_resolver)
+          equivalent_field_errors = resolved_relationship.relationship.validate_equivalent_fields(field_path_resolver, related_type)
           index_def = object_type.own_index_def # : Index
           has_had_multiple_sources_errors = UpdateTargetResolverSupport.validate_has_had_multiple_sources(
             index_def, object_type, resolved_relationship.relationship
@@ -56,11 +56,12 @@ module ElasticGraph
           all_errors = relationship_errors + top_level_fields_params_errors + equivalent_field_errors +
             has_had_multiple_sources_errors + [routing_error, rollover_timestamp_error].compact
 
-          if all_errors.empty?
+          id_path = field_path_resolver.resolve_public_path(related_type, resolved_relationship.relation_metadata.foreign_key) { true }
+          if all_errors.empty? && id_path
             update_target = UpdateTargetFactory.new_normal_indexing_update_target(
               type: object_type.name,
               relationship: resolved_relationship.relationship_name,
-              id_source: resolved_relationship.relation_metadata.foreign_key,
+              id_source: id_path.path_in_index,
               top_level_fields_params: top_level_fields_params,
               routing_value_source: routing_value_source,
               rollover_timestamp_value_source: rollover_timestamp_value_source

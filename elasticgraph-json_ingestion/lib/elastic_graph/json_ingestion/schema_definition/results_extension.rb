@@ -1,4 +1,4 @@
-# Copyright 2024 - 2027 Block, Inc.
+# Copyright 2024 - 2026 Block, Inc.
 #
 # Use of this source code is governed by an MIT-style
 # license that can be found in the LICENSE file or at
@@ -76,10 +76,9 @@ module ElasticGraph
 
         def json_ingestion_json_schema_builder
           @json_ingestion_json_schema_builder ||= begin
-            # JSON publishers identify the concrete source, even when the relationship names an interface or union.
             # Resolve the update targets before touching `all_types` so that `sourced_from`
             # validation errors take precedence over any errors raised while generating derived types.
-            ingestible_types = ingestible_types_for(sourced_update_targets_by_source_type_name)
+            ingestible_types = ingestible_types_with_subtypes_by_name
 
             # Force `all_types` to materialize before iterating `state.types_by_name`. Reading `all_types`
             # runs the `on_built_in_types` callbacks, including the GeoLocation JSON schema field

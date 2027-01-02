@@ -14,6 +14,7 @@ module ElasticGraph
       @ingestible_types_by_name: ::Hash[::String, indexableType]?
       def ingestible_types_by_name: () -> ::Hash[::String, indexableType]
 
+      def ingestible_types_with_subtypes_by_name: () -> ::Hash[::String, indexableType]
       def derived_indexing_type_names: () -> ::Set[::String]
       def sourced_update_targets_by_source_type_name: () -> ::Hash[::String, ::Array[SchemaArtifacts::RuntimeMetadata::UpdateTarget]]
 
@@ -29,8 +30,8 @@ module ElasticGraph
 
       private
 
-      @resolved_source_targets: [Indexing::sourceTargets, Indexing::sourceTargets]?
-      def resolved_source_targets: () -> [Indexing::sourceTargets, Indexing::sourceTargets]
+      @resolved_source_targets: Indexing::SourcedFromUpdateTargetsResolver::ResolvedTargets?
+      def resolved_source_targets: () -> Indexing::SourcedFromUpdateTargetsResolver::ResolvedTargets
       def ingestible_types_for: (Indexing::sourceTargets) -> ::Hash[::String, indexableType]
 
       def generate_datastore_config: () -> ::Hash[::String, untyped]
