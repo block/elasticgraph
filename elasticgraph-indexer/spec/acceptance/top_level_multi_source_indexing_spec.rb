@@ -8,7 +8,7 @@
 
 module ElasticGraph
   RSpec.describe "Top-level multi-source indexing", :factories, :capture_logs do
-    for_each_ingestion_format do
+    for_each_ingestion_format do |format|
       it "ingests data from multiple source types into a single document, regardless of the ingestion order" do
         options = build(:widget_options, size: "LARGE")
         usd_10 = build(:money, currency: "USD", amount_cents: 10)
@@ -189,6 +189,38 @@ module ElasticGraph
           .msearch(body: [{index: "component_designs*"}, {query: {match_all: {}}}])
           .dig("responses", 0, "hits", "hits")
         expect(design_hits).to eq []
+      end
+
+      it "fills in a sourced field from a member of a non-indexed union" do
+        artifacts = generate_schema_artifacts(extension_modules: ingestion_schema_definition_extension_modules) do |s|
+          s.object_type "Component" do |t|
+            t.field "id", "ID!"
+            t.relates_to_one "design", "ComponentDesign", via: "component_id", dir: :in, indexing_only: true
+            t.field "designer_name", "String" do |f|
+              f.sourced_from "design", "designer_name"
+            end
+            t.index "components" do |i|
+              i.has_had_multiple_sources!
+            end
+          end
+
+          s.union_type("ComponentDesign") { |t| t.subtype "InternalDesign" }
+
+          s.object_type "InternalDesign" do |t|
+            t.field "id", "ID!"
+            t.field "component_id", "ID", name_in_index: "component_key"
+            t.field "designer_name", "String", name_in_index: "internal_designer"
+          end
+        end
+
+        design = build_upsert_event(:component_design, id: "d1", component_id: "c1", designer_name: "Alice", __typename: "InternalDesign")
+        if format == :proto
+          design = design.with(type: "ComponentDesign", record: design.record.merge("__typename" => design.type))
+        end
+
+        process_indexing_events([design], via: build_indexer(schema_artifacts: artifacts))
+
+        expect(component_source("c1")).to include("designer_name" => "Alice")
       end
 
       it "is compatible with custom shard routing and rollover indices, so long as `equivalent_field` is used on the schema definition" do

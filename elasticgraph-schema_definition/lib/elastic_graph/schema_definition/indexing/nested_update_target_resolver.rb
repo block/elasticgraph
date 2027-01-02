@@ -28,13 +28,13 @@ module ElasticGraph
           sourced_fields:,
           resolved_chain:,
           field_path_resolver:,
-          schema_def_state:
+          related_type:
         )
           @object_type = object_type
           @sourced_fields = sourced_fields
           @resolved_chain = resolved_chain
           @field_path_resolver = field_path_resolver
-          @schema_def_state = schema_def_state
+          @related_type = related_type
         end
 
         # Resolves the chain and `sourced_fields` into an `UpdateTarget` on the root indexed type,
@@ -53,20 +53,22 @@ module ElasticGraph
           rollover_timestamp_value_source, rollover_timestamp_error = resolve_field_source(UpdateTargetResolverSupport::RolloverTimestampSourceAdapter)
           # Routing/rollover values resolve from `equivalent_field`s on the root relationship, so they are
           # validated there (matching how `TopLevelUpdateTargetResolver` validates its own relationship).
-          equivalent_field_errors = root_relationship.validate_equivalent_fields(field_path_resolver)
+          equivalent_field_errors = root_relationship.validate_equivalent_fields(field_path_resolver, related_type)
           has_had_multiple_sources_errors = UpdateTargetResolverSupport.validate_has_had_multiple_sources(root_index, root_type, relationship)
 
           all_errors = relationship_errors + field_params_errors + equivalent_field_errors + has_had_multiple_sources_errors +
             [routing_error, rollover_timestamp_error].compact
 
-          if all_errors.empty?
+          identifiers = path_identifier_params(all_errors)
+          id_path = field_path_resolver.resolve_public_path(related_type, root_relationship.foreign_key) { true }
+          if all_errors.empty? && id_path
             update_target = UpdateTargetFactory.new_normal_indexing_update_target(
               type: root_type.name,
               relationship: resolved_chain.qualified_relationship,
-              id_source: root_relationship.foreign_key,
+              id_source: id_path.path_in_index,
               sourced_from_nested_params: SchemaArtifacts::RuntimeMetadata::SourcedFromNestedParams.new(
                 field_params: field_params,
-                path_identifier_params: resolved_chain.path_identifier_params
+                path_identifier_params: identifiers
               ),
               routing_value_source: routing_value_source,
               rollover_timestamp_value_source: rollover_timestamp_value_source
@@ -78,8 +80,25 @@ module ElasticGraph
 
         private
 
-        # @dynamic object_type, sourced_fields, resolved_chain, field_path_resolver, schema_def_state
-        attr_reader :object_type, :sourced_fields, :resolved_chain, :field_path_resolver, :schema_def_state
+        # @dynamic object_type, sourced_fields, resolved_chain, field_path_resolver, related_type
+        attr_reader :object_type, :sourced_fields, :resolved_chain, :field_path_resolver, :related_type
+
+        # The script uses the public key registered on the root index, but the value
+        # comes from the prepared event, where each source has its own index names.
+        def path_identifier_params(errors)
+          resolved_chain.path_segments.filter_map do |segment|
+            name = segment.source_field_name
+            next unless name
+
+            path = field_path_resolver.resolve_public_path(related_type, name) { true }
+            unless path
+              errors << "Cannot identify the nested `#{segment.field.name}` element because `#{related_type.name}.#{name}` does not exist."
+              next
+            end
+
+            [name, SchemaArtifacts::RuntimeMetadata::DynamicParam.new(source_path: path.path_in_index, cardinality: :one)]
+          end.to_h
+        end
 
         # The leaf relationship the chain was resolved from — the one backing this type's `sourced_from` fields.
         def relationship
@@ -96,10 +115,6 @@ module ElasticGraph
 
         def root_index
           resolved_chain.root_index
-        end
-
-        def related_type
-          @related_type ||= schema_def_state.object_types_by_name.fetch(relationship.related_type.unwrap_non_null.name)
         end
 
         # Applies validations on the relationships backing nested `sourced_from` fields. Only the leaf must be

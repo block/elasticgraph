@@ -200,6 +200,129 @@ module ElasticGraph
           expect(metadata.update_targets.map(&:type)).to exclude "NamedEntity"
         end
 
+        context "with an abstract source" do
+          it "keeps both direct and union targets and skips a member without the foreign key" do
+            types = workspace_metadata do |s|
+              s.object_type "Team" do |t|
+                t.field "id", "ID!"
+                t.relates_to_one "workspace", "Shared", via: "team_id", dir: :in, indexing_only: true
+                t.field("workspace_name", "String") { |f| f.sourced_from "workspace", "name" }
+                t.index("teams") { |i| i.has_had_multiple_sources! }
+              end
+
+              s.union_type("Workspace") { |t| t.subtypes "Shared", "Archived" }
+              s.object_type "Shared" do |t|
+                workspace_fields(t)
+                t.field "team_id", "ID", name_in_index: "team_key"
+              end
+              s.object_type("Archived") { |t| t.field "id", "ID!" }
+            end
+
+            expect(types.fetch("Shared").update_targets).to contain_exactly(
+              have_attributes(type: "Team", id_source: "team_key"),
+              have_attributes(type: "Widget", id_source: "widget_id")
+            )
+            expect(types.fetch("Archived").update_targets).to be_empty
+          end
+
+          it "registers a target only once when a type implements the source interface directly and indirectly" do
+            types = workspace_metadata do |s|
+              s.interface_type("Workspace") { |t| t.field "id", "ID!" }
+              s.interface_type "Shared" do |t|
+                t.implements "Workspace"
+                t.field "id", "ID!"
+              end
+              s.object_type "Project" do |t|
+                t.implements "Shared", "Workspace"
+                workspace_fields(t)
+              end
+            end
+
+            expect(types.fetch("Project").update_targets.map(&:type)).to eq ["Widget"]
+          end
+
+          on_a_type_union_or_interface_type do |type_def_method|
+            it "resolves each member's foreign key, sourced field, routing and rollover paths using its own index names" do
+              types = workspace_metadata do |s|
+                s.public_send type_def_method, "Workspace" do |t|
+                  t.field "id", "ID!" if type_def_method == :interface_type
+                  link_supertype_to_subtypes(t, "Shared", "Personal")
+                end
+
+                %w[Shared Personal].each do |name|
+                  s.object_type name do |t|
+                    link_subtype_to_supertype(t, "Workspace")
+                    workspace_fields(t, prefix: "#{name.downcase}_")
+                  end
+                end
+              end
+
+              %w[Shared Personal].each do |name|
+                expect_widget_update_target_with(
+                  types.fetch(name).update_targets,
+                  relationship: "workspace",
+                  id_source: "#{name.downcase}_widget_id",
+                  routing_value_source: "#{name.downcase}_owner",
+                  rollover_timestamp_value_source: "#{name.downcase}_created",
+                  top_level_fields_params: {"workspace_name" => dynamic_param_with(source_path: "#{name.downcase}_name", cardinality: :one)}
+                )
+              end
+            end
+          end
+
+          it "reports when no member has both an id and the foreign key" do
+            expect {
+              workspace_metadata do |s|
+                s.union_type("Workspace") { |t| t.subtypes "Unlinked", "Anonymous" }
+                s.object_type("Unlinked") { |t| workspace_fields(t, missing: "widget_id") }
+                s.object_type("Anonymous") { |t| workspace_fields(t, missing: "id") }
+              end
+            }.to raise_error Errors::SchemaError, a_string_including("Workspace", "widget_id")
+          end
+
+          %w[id name owner created].each do |missing|
+            it "reports a member with the foreign key but no `#{missing}` field even if another member can update the target" do
+              expect {
+                workspace_metadata do |s|
+                  s.union_type("Workspace") { |t| t.subtypes "Complete", "Partial" }
+                  s.object_type("Complete") { |t| workspace_fields(t) }
+                  s.object_type("Partial") { |t| workspace_fields(t, missing: missing) }
+                end
+              }.to raise_error Errors::SchemaError, a_string_including("Partial.#{missing}")
+            end
+          end
+
+          def workspace_metadata
+            object_types_by_name do |s|
+              s.object_type "Widget" do |t|
+                t.field "id", "ID!"
+                t.field "owner", "ID!"
+                t.field "created", "DateTime!"
+                t.relates_to_one "workspace", "Workspace", via: "widget_id", dir: :in, indexing_only: true do |r|
+                  r.equivalent_field "owner"
+                  r.equivalent_field "created"
+                end
+                t.field("workspace_name", "String") { |f| f.sourced_from "workspace", "name" }
+                t.index "widgets" do |i|
+                  i.route_with "owner"
+                  i.rollover :yearly, "created"
+                  i.has_had_multiple_sources!
+                end
+              end
+
+              yield s
+            end
+          end
+
+          def workspace_fields(t, missing: nil, prefix: "")
+            t.field "id", "ID!" unless missing == "id"
+            t.field "widget_id", "ID", name_in_index: "#{prefix}widget_id" unless missing == "widget_id"
+            t.field "name", "String", name_in_index: "#{prefix}name" unless missing == "name"
+            t.field "owner", "ID!", name_in_index: "#{prefix}owner" unless missing == "owner"
+            t.field "created", "DateTime!", name_in_index: "#{prefix}created" unless missing == "created"
+          end
+        end
+
         context "on a type that uses custom routing" do
           it "determines the `routing_value_source` from an `equivalent_field` configured on the relation" do
             source = routing_value_source_for_widget_update_target_of("WidgetWorkspace") do |t|
@@ -1339,6 +1462,60 @@ module ElasticGraph
         end
 
         describe "nested `sourced_from` update targets" do
+          it "resolves the root and list identifiers on each concrete source of a union" do
+            types = union_stat_line_metadata
+
+            expect(nested_update_targets_by_relationship(types.fetch("TeamStats"))).to be_empty
+            target = nested_update_targets_by_relationship(types.fetch("PlayerStats")).fetch("players.statLine")
+            expect(target.id_source).to eq "team_key"
+            expect(target.sourced_from_nested_params.path_identifier_params.fetch("playerId").source_path).to eq "player_key"
+          end
+
+          it "reports a member with the root foreign key but no list identifier" do
+            expect {
+              union_stat_line_metadata { |t| t.field "teamId", "ID" }
+            }.to raise_error Errors::SchemaError, a_string_including("TeamStats.playerId")
+          end
+
+          def union_stat_line_metadata
+            object_types_by_name do |s|
+              s.object_type "Team" do |t|
+                t.field "id", "ID!"
+                t.field("players", "[Player!]!") { |f| f.mapping type: "object" }
+                t.relates_to_many "statLines", "StatLine", via: "teamId", dir: :in, indexing_only: true
+                t.index("teams") { |i| i.has_had_multiple_sources! }
+              end
+
+              s.object_type "Player" do |t|
+                t.field "id", "ID!"
+                t.field("goals", "Int") { |f| f.sourced_from "statLine", "goals" }
+                t.relates_to_one "statLine", "StatLine", via: "playerId", dir: :in, indexing_only: true do |r|
+                  r.parent_relationship "Team", "statLines"
+                end
+              end
+
+              s.union_type "StatLine" do |t|
+                t.subtype "PlayerStats"
+                t.subtype "TeamStats"
+              end
+
+              s.object_type "PlayerStats" do |t|
+                t.field "id", "ID!"
+                t.field "teamId", "ID", name_in_index: "team_key"
+                t.field "playerId", "ID", name_in_index: "player_key"
+                t.field "goals", "Int"
+                t.index "player_stats"
+              end
+
+              s.object_type "TeamStats" do |t|
+                t.field "id", "ID!"
+                t.field "goals", "Int"
+                yield t if block_given?
+                t.index "team_stats"
+              end
+            end
+          end
+
           it "dumps a nested update target on the source type, keyed by the qualified relationship" do
             expect_statline_update_target_with(nested_sourced_from_schema)
           end
@@ -1746,7 +1923,7 @@ module ElasticGraph
                 s.object_type "Team" do |t|
                   t.field "id", "ID!"
                   t.field "roster", "Roster", name_in_index: "the_roster"
-                  t.relates_to_many "statLines", "StatLine", via: "teamId", dir: :in, indexing_only: true
+                  t.relates_to_many "statLines", "StatLine", via: "stats.teamId", dir: :in, indexing_only: true
                   t.index("teams") { |i| i.has_had_multiple_sources! }
                 end
 
@@ -1775,21 +1952,21 @@ module ElasticGraph
                   t.field "goals", "Int" do |f|
                     f.sourced_from "statLine", "stats.goals"
                   end
-                  t.relates_to_one "statLine", "StatLine", via: "playerId", dir: :in, indexing_only: true do |r|
+                  t.relates_to_one "statLine", "StatLine", via: "stats.playerId", dir: :in, indexing_only: true do |r|
                     r.parent_relationship "Squad", "statLines", embedded_at: "lineup.players"
                   end
                 end
 
                 s.object_type "StatLineStats" do |t|
+                  t.field "teamId", "ID", name_in_index: "team_key"
+                  t.field "playerId", "ID", name_in_index: "player_key"
                   t.field "goals", "Int"
                 end
 
                 s.object_type "StatLine" do |t|
                   t.field "id", "ID!"
-                  t.field "teamId", "ID"
                   t.field "squadId", "ID"
-                  t.field "playerId", "ID"
-                  t.field "stats", "StatLineStats"
+                  t.field "stats", "StatLineStats", name_in_index: "stats_data"
                   t.index "stat_lines"
                 end
               end
@@ -1797,14 +1974,14 @@ module ElasticGraph
             target = nested_update_targets_by_relationship(metadata).fetch("the_roster.squads.lineup.the_players.statLine")
 
             expect(target.type).to eq "Team"
-            expect(target.id_source).to eq "teamId"
+            expect(target.id_source).to eq "stats_data.team_key"
             expect(target.sourced_from_nested_params.field_params).to eq(
-              "goals" => dynamic_param_with(source_path: "stats.goals", cardinality: :one)
+              "goals" => dynamic_param_with(source_path: "stats_data.goals", cardinality: :one)
             )
             # One identifier per list level; the object hops contribute none.
             expect(target.sourced_from_nested_params.path_identifier_params).to eq(
               "squadId" => dynamic_param_with(source_path: "squadId", cardinality: :one),
-              "playerId" => dynamic_param_with(source_path: "playerId", cardinality: :one)
+              "stats.playerId" => dynamic_param_with(source_path: "stats_data.player_key", cardinality: :one)
             )
           end
 

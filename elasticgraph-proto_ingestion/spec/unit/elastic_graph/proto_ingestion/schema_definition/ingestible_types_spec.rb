@@ -75,6 +75,9 @@ module ElasticGraph
             end
           end
 
+          envelope = proto_type_def_from(proto, "ElasticGraphEventEnvelope")
+          expect(envelope).to include(".elasticgraph.ComponentDesign component_design =").and exclude("InternalComponentDesign")
+
           expect(proto_type_def_from(proto, "ComponentDesign")).to eq(<<~PROTO.strip)
             message ComponentDesign {
               oneof value {
@@ -90,6 +93,26 @@ module ElasticGraph
               optional string designer_name = 3;
             }
           PROTO
+        end
+
+        it "includes a non-indexed union source in the event envelope and keeps its members inside the wrapper" do
+          proto = define_proto_schema do |s|
+            define_component_type(s)
+
+            s.union_type("ComponentDesign") { |t| t.subtypes "InternalDesign", "ExternalDesign" }
+
+            %w[InternalDesign ExternalDesign].each do |name|
+              s.object_type name do |t|
+                t.field "id", "ID!"
+                t.field "component_id", "ID"
+                t.field "designer_name", "String"
+              end
+            end
+          end
+
+          envelope = proto_type_def_from(proto, "ElasticGraphEventEnvelope")
+          expect(envelope).to include(".elasticgraph.ComponentDesign component_design =").and exclude("InternalDesign", "ExternalDesign")
+          expect(proto_type_def_from(proto, "ComponentDesign")).to include("InternalDesign", "ExternalDesign")
         end
 
         it "generates no message for a derived indexing type, since no publisher sends its events" do

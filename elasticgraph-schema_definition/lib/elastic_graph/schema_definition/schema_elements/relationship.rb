@@ -243,9 +243,7 @@ module ElasticGraph
         end
 
         # @private
-        def validate_equivalent_fields(field_path_resolver)
-          resolved_related_type = (_ = related_type.as_object_type) # : indexableType
-
+        def validate_equivalent_fields(field_path_resolver, resolved_related_type)
           @equivalent_field_paths_by_local_path.flat_map do |local_path_string, related_type_path_string|
             errors = [] # : ::Array[::String]
 

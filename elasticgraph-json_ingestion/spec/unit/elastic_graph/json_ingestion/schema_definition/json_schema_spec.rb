@@ -2550,6 +2550,36 @@ module ElasticGraph
         end
 
         shared_examples_for "a type with subtypes" do |type_def_method|
+          it "includes the concrete members of a non-indexed `sourced_from` source in the event envelope's `type` enum" do
+            schemas = all_type_definitions_for do |s|
+              %w[InternalDesign ExternalDesign].each do |name|
+                s.object_type name do |t|
+                  link_subtype_to_supertype(t, "ComponentDesign")
+                  t.field "id", "ID!"
+                  t.field "component_id", "ID"
+                  t.field "designer_name", "String"
+                end
+              end
+
+              s.public_send type_def_method, "ComponentDesign" do |t|
+                link_supertype_to_subtypes(t, "InternalDesign", "ExternalDesign")
+              end
+
+              s.object_type "Component" do |t|
+                t.field "id", "ID!"
+                t.relates_to_one "design", "ComponentDesign", via: "component_id", dir: :in, indexing_only: true
+                t.field "designer_name", "String" do |f|
+                  f.sourced_from "design", "designer_name"
+                end
+                t.index "components" do |i|
+                  i.has_had_multiple_sources!
+                end
+              end
+            end
+
+            expect(envelope_type_enum_values(schemas)).to contain_exactly("Component", "InternalDesign", "ExternalDesign")
+          end
+
           context "composed of 2 indexed types" do
             it "generates separate json schemas for the two subtypes and the supertype" do
               schemas = dump_schema do |s|

@@ -46,22 +46,20 @@ module ElasticGraph
       # @private
       STATIC_SCRIPT_REPO = Scripting::FileSystemRepository.new(::File.join(__dir__.to_s, "scripting", "scripts"))
 
-      # The indexed document types and `sourced_from` source types, excluding derived indexing
-      # types whose documents are built from other types' events. Abstract types are included
-      # when they declare an index or act as a source, but not merely for inheriting an index.
-      # Each ingestion format decides how to represent them.
+      # Indexed types and declared `sourced_from` sources, excluding derived indexing types.
+      # Proto wraps members of source interfaces and unions in the declared source type.
       #
       # @private
       def ingestible_types_by_name
-        @ingestible_types_by_name ||= begin
-          source_type_names = sourced_update_targets_by_source_type_name.keys.to_set
+        @ingestible_types_by_name ||= ingestible_types_for(resolved_source_targets.by_declared_type)
+      end
 
-          state.object_types_by_name.select do |name, type|
-            indexed = type.abstract? ? type.has_own_index_def? : type.root_document_type?
-            (indexed || source_type_names.include?(name)) &&
-              !derived_indexing_type_names.include?(name)
-          end
-        end
+      # JSON events identify the concrete type directly, so also include members that
+      # can publish updates through an interface or union.
+      #
+      # @private
+      def ingestible_types_with_subtypes_by_name
+        ingestible_types_for(resolved_source_targets.by_publishable_type)
       end
 
       # @private
@@ -75,10 +73,21 @@ module ElasticGraph
 
       # @private
       def sourced_update_targets_by_source_type_name
-        @sourced_update_targets_by_source_type_name ||= Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
+        resolved_source_targets.by_publishable_type
       end
 
       private
+
+      def resolved_source_targets
+        @resolved_source_targets ||= Indexing::SourcedFromUpdateTargetsResolver.new(state).resolve
+      end
+
+      def ingestible_types_for(source_targets)
+        state.object_types_by_name.select do |name, type|
+          indexed = type.abstract? ? type.has_own_index_def? : type.root_document_type?
+          (indexed || source_targets.key?(name)) && !derived_indexing_type_names.include?(name)
+        end
+      end
 
       def after_initialize
         # Record that we are now generating results so that caching can kick in.

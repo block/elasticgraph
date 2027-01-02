@@ -21,11 +21,15 @@ module ElasticGraph
       #
       # @private
       class SourcedFromUpdateTargetsResolver
+        ResolvedTargets = ::Data.define(:by_declared_type, :by_publishable_type)
+
         def initialize(schema_def_state)
           @schema_def_state = schema_def_state
+          @subtype_targets = {}
         end
 
-        # Returns a map of source type name → update targets that should be triggered by that type's events.
+        # Returns targets grouped by the declared source type and by every type that can
+        # publish the data, including concrete members of source interfaces and unions.
         def resolve
           sourced_field_errors = [] # : ::Array[::String]
           relationship_errors = [] # : ::Array[::String]
@@ -40,9 +44,14 @@ module ElasticGraph
 
           raise_if_errors(sourced_field_errors, relationship_errors)
 
-          type_names_and_update_targets
+          declared = type_names_and_update_targets
             .group_by(&:first)
             .transform_values { |pairs| pairs.map(&:last) }
+
+          ResolvedTargets.new(
+            by_declared_type: declared,
+            by_publishable_type: declared.merge(@subtype_targets) { |_, direct, inherited| direct | inherited }
+          )
         end
 
         private
@@ -91,18 +100,50 @@ module ElasticGraph
           end
         end
 
-        def resolve_top_level_update_target(object_type, resolved_relationship, sourced_fields)
-          top_level_update_target_resolver = TopLevelUpdateTargetResolver.new(
-            object_type: object_type,
-            resolved_relationship: resolved_relationship,
-            sourced_fields: sourced_fields,
-            field_path_resolver: @schema_def_state.field_path_resolver
-          )
+        def resolve_top_level_update_target(object_type, resolved_relationship, sourced_fields, &report_error)
+          resolve_for_source(resolved_relationship.related_type, resolved_relationship.relation_metadata.foreign_key, report_error) do |source|
+            TopLevelUpdateTargetResolver.new(
+              object_type: object_type,
+              resolved_relationship: resolved_relationship.with(related_type: source),
+              sourced_fields: sourced_fields,
+              field_path_resolver: @schema_def_state.field_path_resolver
+            ).resolve
+          end
+        end
 
-          update_target, errors = top_level_update_target_resolver.resolve
-          errors.each { |error| yield :sourced_field, error }
+        # Resolve paths separately for each source. Members of an interface or union can
+        # map the same public field to different index names.
+        def resolve_for_source(source, foreign_key, report_error)
+          target, errors = yield source
 
-          [resolved_relationship.related_type.name, update_target] if update_target
+          if target && source.abstract?
+            abstract_source = (_ = source) # : Mixins::HasSubtypes
+            resolved_any = false
+            abstract_source.recursively_resolve_subtypes.uniq.each do |subtype|
+              # A member without the inbound key cannot participate in this relationship.
+              # Once it has the key, missing fields must be reported just as for direct sources.
+              next unless @schema_def_state.field_path_resolver.resolve_public_path(subtype, foreign_key) { true }
+
+              unless @schema_def_state.field_path_resolver.resolve_public_path(subtype, "id") { true }
+                errors << "The `#{source.name}` member `#{subtype.name}` cannot publish events because `#{subtype.name}.id` is missing."
+                next
+              end
+
+              concrete, member_errors = yield subtype
+              errors.concat(member_errors)
+              if concrete
+                (@subtype_targets[subtype.name] ||= []) << concrete
+                resolved_any = true
+              end
+            end
+
+            unless resolved_any
+              errors << "No member of `#{source.name}` can update `#{target.type}` through the foreign key `#{foreign_key}`."
+            end
+          end
+
+          errors.each { |error| report_error.call(:sourced_field, error) }
+          [source.name, target] if target
         end
 
         def group_sourced_fields_by_relationship_name(object_type)
@@ -137,20 +178,17 @@ module ElasticGraph
           @relationship_chain_resolver ||= RelationshipChainResolver.new(schema_def_state: @schema_def_state)
         end
 
-        def resolve_nested_update_target(object_type, sourced_fields, resolved_chain)
-          nested_update_target_resolver = NestedUpdateTargetResolver.new(
-            object_type: object_type,
-            sourced_fields: sourced_fields,
-            resolved_chain: resolved_chain,
-            field_path_resolver: @schema_def_state.field_path_resolver,
-            schema_def_state: @schema_def_state
-          )
-
-          update_target, errors = nested_update_target_resolver.resolve
-          errors.each { |error| yield :sourced_field, error }
-
-          # The update target lives on the source type — its events drive updates to the nested element.
-          [resolved_chain.leaf_relationship.related_type.name, update_target] if update_target
+        def resolve_nested_update_target(object_type, sourced_fields, resolved_chain, &report_error)
+          related_type = @schema_def_state.object_types_by_name.fetch(resolved_chain.leaf_relationship.related_type.unwrap_non_null.name)
+          resolve_for_source(related_type, resolved_chain.root_relationship.foreign_key, report_error) do |source|
+            NestedUpdateTargetResolver.new(
+              object_type: object_type,
+              sourced_fields: sourced_fields,
+              resolved_chain: resolved_chain,
+              field_path_resolver: @schema_def_state.field_path_resolver,
+              related_type: source
+            ).resolve
+          end
         end
 
         def raise_if_errors(sourced_field_errors, relationship_errors)
